@@ -218,6 +218,7 @@ function draw() {
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + rnd(1e9);
 const blank = () => ({ id: uuid(), date: today(), map: "pieni", winner: "", condition: "", blue: [0, 1, 2].map(() => ["", "", "", ""]), red: [0, 1, 2].map(() => ["", "", "", ""]) });
 let form = store.get("form", null) || blank(), formMsg = "", sending = false;
+let locked = store.get("locked", false), pw = store.get("pw", "");
 function addPage() {
   const radio = (n, opts) => opts.map(([v, t, sub, c]) => `<label class="${c || ""}"><input type="radio" name="${n}" value="${v}" ${form[n] === v ? "checked" : ""}><span>${t}${sub ? `<small>${sub}</small>` : ""}</span></label>`).join("");
   const team = c => `<fieldset class="team ${c}"><legend class="sr"><h3>${COLOR[c]}</h3></legend><div class="edit hd" aria-hidden="true"><span>Pelaaja</span><span>Hero</span><span>Tapot</span><span>Kuol.</span></div>
@@ -228,6 +229,7 @@ function addPage() {
   <div class="vs">${team("blue")}${team("red")}</div><div id="fhint" class="muted small" style="margin:12px 0 20px">${hint()}</div>
   <fieldset class="seg"><legend>Voittaja</legend>${radio("winner", [["blue", "Sininen", "", "cb"], ["red", "Punainen", "", "cr"]])}</fieldset>
   <fieldset class="seg"><legend>Voittotapa</legend>${radio("condition", Object.keys(COND).map(k => [k, COND[k], COND_LONG[k]]))}</fieldset>
+  ${API && locked ? `<label class="pw">Salasana<input type="password" name="pw" value="${esc(pw)}" maxlength="100" autocomplete="current-password"><small class="muted">Sama kaikille. Laite muistaa sen tallennuksen jälkeen.</small></label>` : ""}
   <div id="fmsg" aria-live="polite">${formMsg}</div>
   <div class="acts">${API ? `<button class="btn" ${sending ? "disabled" : ""}>${sending ? "Tallennetaan…" : "Tallenna ottelu"}</button>` : ""}<button type="button" class="btn ${API ? "sec" : ""}" data-copy>Kopioi taulukkorivinä</button><button type="button" class="btn sec" data-clear>Tyhjennä lomake</button></div></form>`;
 }
@@ -264,18 +266,22 @@ function buildMatch() {
 function showMsg(html, ok) { formMsg = html ? `<div class="msg ${ok ? "ok" : ""}">${html}</div>` : ""; const el = $("#fmsg"); if (el) el.innerHTML = formMsg; }
 async function submit() {
   if (sending) return; const m = buildMatch(); if (!m) return;
+  if (locked && !clean(pw)) { showMsg("Kirjoita salasana."); $("[name=pw]").focus(); return; }
   sending = true; showMsg(""); render(false);
   try {
     // text/plain pitää pyynnön yksinkertaisena, jolloin Apps Script hyväksyy sen ilman CORS-esikyselyä
-    const j = await (await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(m) })).json();
+    const j = await (await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...m, password: pw }) })).json();
+    if (j.code === "password") { setLocked(true); store.set("pw", ""); }
     if (!j.ok) throw Object.assign(new Error(j.error || "Tuntematon virhe"), { server: 1 });
-    use(j.matches); form = blank(); store.set("form", null); sending = false; showMsg("");
+    if (locked) store.set("pw", pw);
+    use(j.matches); store.set("cache", j.matches); form = blank(); store.set("form", null); sending = false; showMsg("");
     location.hash = "#/ottelut"; notice(`Ottelu ${day(m.date)} tallennettu.`, 6000);
   } catch (e) {
     sending = false; render(false);
     showMsg(e.server ? `Tallennus ei onnistunut: ${esc(e.message)}` : "Yhteys taulukkoon katkesi. Tiedot ovat tallessa tässä lomakkeessa. Yritä uudelleen, sama ottelu ei tallennu kahdesti.");
   }
 }
+function setLocked(v) { const changed = locked !== !!v; locked = !!v; store.set("locked", locked); return changed; }
 async function copyRow() {
   const m = buildMatch(); if (!m) return;
   const cells = [day(m.date), m.winner, m.condition, m.map]; for (const t of [m.win, m.lose]) for (let i = 0; i < 5; i++) cells.push(...(t[i] || ["", "", "", ""]).map(x => x ?? ""));
@@ -322,6 +328,7 @@ document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "mq") { ui.mq = t.value; ui.mshow = 20; $("#mlist").innerHTML = matchList(); }
   else if (t.dataset.f) { const [c, i, j] = t.dataset.f.split("."); form[c][i][j] = t.value; store.set("form", form); $("#fhint").innerHTML = hint(); }
+  else if (t.name === "pw") pw = t.value;
   else if (t.closest("#mform") && t.name) { form[t.name] = t.value; store.set("form", form); }
 });
 document.addEventListener("change", e => {
@@ -356,7 +363,7 @@ function use(raw) {
   try {
     if (API) {
       const cached = store.get("cache", null); if (cached) { use(cached); render(false); }
-      try { const j = await (await fetch(API)).json(); if (!j.ok) throw new Error(j.error); store.set("cache", j.matches); use(j.matches); if (cached && ["lisaa", "drafter"].includes(route()[0])) return; }
+      try { const j = await (await fetch(API)).json(); if (!j.ok) throw new Error(j.error); store.set("cache", j.matches); use(j.matches); const ch = setLocked(j.locked); if (cached && !ch && ["lisaa", "drafter"].includes(route()[0])) return; }
       catch (e) { console.error(e); if (!cached) use(await file()); notice("Google Sheetiin ei saatu yhteyttä. Näytetään aiemmin tallennetut ottelut."); }
     } else use(await file());
     render(false);

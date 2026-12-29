@@ -101,3 +101,4 @@ main{padding:20px 12px 60px}h1{font-size:33px}.grid{grid-template-columns:minmax
 .lane b{font-size:38px}.lane div{padding:0 14px;font-size:13px;white-space:nowrap;min-width:150px}.tiles{gap:12px 26px}
 }
 @media(max-width:380px){nav a{padding:10px 6px;font-size:14px}.brand{font-size:18px}.bar .btn{padding:8px 12px}}
+.pw{display:grid;gap:4px;max-width:320px;font-weight:600}.pw small{font-weight:400}

@@ -4,16 +4,20 @@
  * Liitä tämä taulukon Apps Script -editoriin (Laajennukset > Apps Script) ja
  * ota käyttöön verkkosovelluksena: Suorita käyttäjänä "Minä", käyttöoikeus "Kaikki".
  *
+ * Yhteinen salasana: Projektin asetukset > Skriptin ominaisuudet > lisää ominaisuus SALASANA.
+ * Jos ominaisuutta ei ole, otteluita voi lisätä ilman salasanaa.
+ *
  * Skripti osaa vain lukea GameLog-välilehden ja lisätä uusia rivejä sen loppuun.
  * Se ei muuta eikä poista olemassa olevia rivejä.
  */
 const SHEET = 'GameLog';
 const COLS = 44;             // A..AR
 const MAX_PER_HOUR = 40;     // jarru roskalisäyksille
+const MAX_WRONG = 100;       // vääriä salasanoja tunnissa
 
 function doGet() {
   try {
-    return json_({ ok: true, matches: read_() });
+    return json_({ ok: true, locked: !!password_(), matches: read_() });
   } catch (e) {
     return json_({ ok: false, error: String(e.message || e) });
   }
@@ -24,6 +28,7 @@ function doPost(e) {
   try {
     if (!e || !e.postData || e.postData.contents.length > 10000) throw new Error('Virheellinen pyyntö');
     const m = JSON.parse(e.postData.contents);
+    if (!passwordOk_(m.password)) return json_({ ok: false, code: 'password', locked: true, error: 'Väärä salasana' });
     const row = toRow_(m);
     lock.waitLock(20000);
 
@@ -50,6 +55,22 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function password_() {
+  return String(PropertiesService.getScriptProperties().getProperty('SALASANA') || '').trim();
+}
+
+function passwordOk_(given) {
+  const right = password_();
+  if (!right) return true;
+  const cache = CacheService.getScriptCache();
+  const k = 'w_' + Math.floor(Date.now() / 3600000);
+  const wrong = Number(cache.get(k) || 0);
+  if (wrong >= MAX_WRONG) throw new Error('Liian monta väärää salasanaa, yritä tunnin päästä uudelleen');
+  if (String(given || '').trim() === right) return true;
+  cache.put(k, String(wrong + 1), 3600);
+  return false;
 }
 
 function sheet_() {

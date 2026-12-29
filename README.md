@@ -1,6 +1,6 @@
 # Guards of Atlantis – PK-seutu
 
-Ottelut, tilastot ja random drafter. Sivusto toimii GitHub Pagesissa ja lukee ottelut Google Sheetistä. Kuka tahansa, jolla on sivuston osoite, voi lisätä ottelun ilman kirjautumista.
+Ottelut, tilastot ja random drafter. Sivusto toimii GitHub Pagesissa ja lukee ottelut Google Sheetistä. Kuka tahansa, jolla on sivuston osoite, voi lisätä ottelun. Lisäykseen voi asettaa kaikille yhteisen salasanan.
 
 ## Käyttöönotto
 
@@ -25,6 +25,13 @@ Ottelut, tilastot ja random drafter. Sivusto toimii GitHub Pagesissa ja lukee ot
 Itse taulukkoa ei tarvitse jakaa kenellekään.
 
 Jos muutat `Code.gs`-koodia myöhemmin, julkaise se kohdasta **Ota käyttöön → Hallinnoi käyttöönottoja → Muokkaa → Uusi versio**. Silloin osoite pysyy samana.
+
+## Salasana ottelun lisäämiseen
+
+1. Avaa Apps Script -editorissa **Projektin asetukset** (hammasratas) → **Skriptin ominaisuudet → Lisää skriptin ominaisuus**.
+2. Kirjoita ominaisuudeksi `SALASANA` ja arvoksi haluamasi salasana. Tallenna.
+
+Salasana on vain Googlen skriptin asetuksissa. Älä kirjoita sitä tähän repoon, koska repo on julkinen. Vaihda salasana muuttamalla arvoa. Jos poistat ominaisuuden, otteluita voi lisätä ilman salasanaa. Tilastot näkyvät aina ilman salasanaa.
 
 ## Otteluiden korjaaminen
 
