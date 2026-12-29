@@ -57,7 +57,7 @@ const kdCols = [
   { k: "kpg", t: "Tapot/ott.", h: r => dec(r.kpg), tip: "Vain ottelut, joista tapot on kirjattu." },
   { k: "dpg", t: "Kuol./ott.", h: r => dec(r.dpg), tip: "Vain ottelut, joista kuolemat on kirjattu." }
 ];
-const small = (link, label) => [{ k: "name", t: label, l: 1, h: r => link(r.name) }, { k: "g", t: "Ottelut" }, { k: "w", t: "Voitot" }, { k: "wr", t: "Voitto-%", v: r => r.w / r.g, h: r => wrCell({ wr: r.w / r.g }) }];
+const small = (link, label) => [{ k: "name", t: label, l: 1, h: r => link(r.name) }, { k: "g", t: "Ottelut" }, { k: "w", t: "Voitot" }, { k: "wr", t: "Voitto-%", v: r => r.g ? r.w / r.g : null, h: r => r.g ? wrCell({ wr: r.w / r.g }) : `<span class="muted">–</span>` }];
 
 /* ---------- kaaviot ---------- */
 function hbars(rows, total) {
@@ -155,11 +155,13 @@ function detail(kind, name) {
   const link = isP ? pl : hl, other = isP ? hl : pl;
   const tiles = [[e.g, "ottelua"], [pct(e.wr), `voittoja (${e.w}–${e.l})`], ...(isP ? [[Math.round(e.elo), "rating"]] : [[pct(e.g / s.done.length), "otteluista mukana"]]), [`${e.k} / ${e.d}`, "tapot / kuolemat"], [dec(e.kd), "K/D"], [dec(e.kpg), "tappoa / ottelu"], [e.best, "pisin voittoputki"], [e.variety, isP ? "eri heroa" : "eri pelaajaa"]];
   const split = (o, f) => Object.values(o).sort((a, b) => b.g - a.g).map(x => ({ ...x, label: f(x.name) }));
+  const played = new Set(Object.keys(e.other).map(key)), zero = isP ? heroList().filter(h => !played.has(key(h))) : [];
+  const others = [...Object.values(e.other).sort((a, b) => a.name.localeCompare(b.name, "fi")), ...zero.map(name => ({ name, g: 0, w: 0, k: 0, d: 0 }))];
   const cond = [...split(e.maps, cap), ...split(e.colors, c => COLOR[c])];
   return back + top(esc(e.name), filters()) + `<div class="tiles">${tiles.map(([v, t]) => `<div class="tile"><b>${v}</b><span>${t}</span></div>`).join("")}</div>
   <div class="form" role="img" aria-label="Viimeiset ottelut: ${e.log.slice(-15).map(x => x.won ? "voitto" : "tappio").join(", ")}">${e.log.slice(-15).map(x => `<span class="${x.won ? "w" : ""}" data-tip="${day(x.m.date)}: ${x.won ? "voitto" : "tappio"}, ${esc(x.other.join(", "))}">${x.won ? "V" : "T"}</span>`).join("")}</div>
   <div class="grid">${isP ? `<section class="card wide"><h2>Rating otteluittain</h2>${eloChart(e.eloHist)}</section>` : ""}
-  <section class="card"><h2>${isP ? "Herot" : "Pelaajat"}</h2>${table("d1", [...small(other, isP ? "Hero" : "Pelaaja"), { k: "k", t: "Tapot" }, { k: "d", t: "Kuolemat" }], Object.values(e.other), ["g", -1])}</section>
+  <section class="card"><h2>${isP ? `Herot (pelattu ${e.variety}/${e.variety + zero.length})` : "Pelaajat"}</h2>${table("d1", [...small(other, isP ? "Hero" : "Pelaaja"), { k: "k", t: "Tapot" }, { k: "d", t: "Kuolemat" }], others, ["g", -1])}</section>
   <section class="card"><h2>Kartat ja puolet</h2>${table("d2", [{ k: "label", t: "", l: 1 }, ...small(link).slice(1)], cond, ["g", -1])}</section>
   <section class="card"><h2>Samassa joukkueessa</h2>${table("d3", small(link, isP ? "Pelaaja" : "Hero"), Object.values(e.mates), ["g", -1])}</section>
   <section class="card"><h2>Vastassa</h2>${table("d4", small(link, isP ? "Pelaaja" : "Hero"), Object.values(e.foes), ["g", -1])}<p class="muted small">Voitto-% kertoo, kuinka usein ${esc(e.name)} voitti.</p></section></div>
