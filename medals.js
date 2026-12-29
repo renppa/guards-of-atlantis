@@ -1,7 +1,7 @@
 /* Mitalit: ratingista pisteiksi, pisteistä mitaliksi ja tähdiksi. Kuvat piirretään SVG:nä. */
 (function (root) {
   const NAMES = ["Rauta", "Kupari", "Pronssi", "Hopea", "Kulta", "Platina", "Timantti"];
-  const FACTOR = 12, START = 2000, STAR = 140, MEDAL = STAR * 6, MIN_GAMES = 5;
+  const FACTOR = 12, START = 2000, STAR = 140, MEDAL = STAR * 6, MIN_GAMES = 1;
   const points = elo => Math.max(0, START + (Math.round(elo) - 1000) * FACTOR);
   function rank(elo) {
     const p = points(elo), tier = Math.min(6, Math.floor(p / MEDAL)), stars = Math.min(5, Math.floor((p - tier * MEDAL) / STAR));

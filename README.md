@@ -24,7 +24,7 @@ Sivustolta voi vain lisätä otteluita. Korjaa tai poista rivejä suoraan Sheeti
 
 ## Mitalit
 
-Mitali lasketaan kaikkien ottelujen ratingista: pisteet = 2000 + (rating − 1000) × 12. Tähden saa 140 ja uuden mitalin 840 pisteen välein. Mitali nousee ja laskee ottelujen myötä, ja ensimmäisen saa 5 ottelun jälkeen. Asteikko on tiedoston `medals.js` alussa.
+Mitali lasketaan kaikkien ottelujen ratingista: pisteet = 2000 + (rating − 1000) × 12. Tähden saa 140 ja uuden mitalin 840 pisteen välein. Mitali nousee ja laskee ottelujen myötä, ja ensimmäisen saa heti ensimmäisestä ottelusta. Asteikko on tiedoston `medals.js` alussa.
 
 ## Tiedostot
 

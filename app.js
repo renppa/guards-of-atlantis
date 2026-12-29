@@ -29,7 +29,7 @@ const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
 // Mitali perustuu aina kaikkiin otteluihin, rajauksista riippumatta
 function medal(n, cls = "") {
   const p = all.players[n], g = p ? p.g : 0;
-  if (g < MEDALS.MIN_GAMES) { const t = `Ei vielä mitalia: ${g}/${MEDALS.MIN_GAMES} ottelua`; return `<button type="button" class="medal ${cls}" data-tip="${t}" aria-label="${t}">${MEDALS.svg(null, 0)}</button>`; }
+  if (g < MEDALS.MIN_GAMES) { const t = "Mitalin saa ensimmäisestä ottelusta"; return `<button type="button" class="medal ${cls}" data-tip="${t}" aria-label="${t}">${MEDALS.svg(null, 0)}</button>`; }
   const k = MEDALS.rank(p.elo), t = `${k.name}: ${num(k.p)} p${k.next ? `. Seuraava ${k.next}: ${num(k.nextP)} p` : ""}`;
   return `<button type="button" class="medal ${cls}" data-tip="${t}" aria-label="${t}">${MEDALS.svg(k.tier, k.stars)}</button>`;
 }
