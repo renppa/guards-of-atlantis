@@ -154,7 +154,6 @@ function listPage(kind) {
   const pairs = (isP ? s.playerPairs : s.heroPairs).filter(p => p.g >= Math.max(ui.min, isP ? 3 : 2));
   return top(isP ? "Pelaajat" : "Herot", filters(true)) + `<section class="card">${table(kind, cols, rows, isP ? ["elo", -1] : ["wr", -1])}<p class="muted small more">Kapealla näytöllä osa sarakkeista on piilossa. Lisää tilastoja näet napauttamalla nimeä.</p></section>
   ${!isP && never.length ? `<p class="muted">Ei vielä pelattu näillä rajauksilla: ${never.map(esc).join(", ")}</p>` : ""}
-  ${isP ? `<section class="card" style="margin-top:16px"><h2>Mitalit</h2><div class="medals">${MEDALS.NAMES.map((m, i) => `<div>${MEDALS.svg(i, null)}<b>${m}</b><span>${i === 6 ? `${num(i * MEDALS.MEDAL)} p tai yli` : `${num(i * MEDALS.MEDAL)}–${num((i + 1) * MEDALS.MEDAL - 1)} p`}</span></div>`).join("")}</div><p class="muted small" style="margin-bottom:0">Pisteet lasketaan ratingista. Mitali nousee ja laskee ottelujen myötä, ja tähden saa 140 pisteen välein. Ensimmäisen mitalin saa ${MEDALS.MIN_GAMES} ottelun jälkeen. Pisteet näet osoittamalla tai napauttamalla mitalia.</p></section>` : ""}
   <section class="card" style="margin-top:16px"><h2>${isP ? "Parit samassa joukkueessa" : "Heroparit samassa joukkueessa"}</h2>${table(kind + "Pairs", [{ k: "name", t: "Pari", l: 1, h: r => link(r.a) + " + " + link(r.b) }, { k: "g", t: "Ottelut" }, { k: "w", t: "Voitot", p: "hs" }, { k: "wr", t: "Voitto-%", h: wrCell }], pairs, ["wr", -1])}</section>`;
 }
 

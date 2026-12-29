@@ -115,7 +115,6 @@ main{padding:20px 12px 60px}h1{font-size:33px}.grid{grid-template-columns:minmax
 .medal .on{fill:#e8a317;stroke:#a96f05}.medal .off{fill:none;stroke:var(--mut);opacity:.7}
 .slot .medal+span{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere}.slot{padding:5px 0}
 td .pm{margin:-3px 0}
-.medals{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:16px 8px;margin-bottom:16px}.medals div{text-align:center}.medals svg{width:72px;display:block;margin:0 auto 4px}.medals b{display:block;font-weight:600}.medals span{font-size:13px;color:var(--mut)}
 @media(max-width:760px){.medal{width:32px}.slot{gap:7px}.pm{gap:6px}}
 @media(max-width:560px){.t-d1 table,.t-d3 table,.t-d4 table{font-size:14px}:is(.t-d1,.t-d3,.t-d4) :is(td,th button){padding-left:4px;padding-right:4px}:is(.t-d1,.t-d3,.t-d4) th button{font-size:13px}}
 .pm{vertical-align:middle}td .pm{margin:0}td:has(.pm){padding-top:6px;padding-bottom:6px}
