@@ -24,11 +24,20 @@
     const P = canonMap(slots.map(s => clean(s[0]))), H = canonMap(slots.map(s => clean(s[1])));
     const side = a => a.map(s => ({ player: P[key(s[0])] || "", hero: H[key(s[1])] || "", k: num(s[2]), d: num(s[3]) }))
       .filter(s => s.player || s.hero);
-    return raw.map((m, i) => {
+    const list = raw.map((m, i) => {
       const winner = { blue: "blue", red: "red", sininen: "blue", punainen: "red" }[key(m.winner)] || "";
       const condition = { kills: "kills", kill: "kills", push: "push", lane: "lane" }[key(m.condition)] || "";
       return { id: m.row ?? i, date: clean(m.date), winner, condition, map: key(m.map), win: side(m.win), lose: side(m.lose) };
     }).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id);
+    // Montako kertaa pelaaja on pelannut samaa heroa ennen tätä ottelua (koko historiasta, rajauksista riippumatta)
+    const seen = {};
+    for (const m of list) {
+      if (!m.winner) continue;
+      const slots = [...m.win, ...m.lose], id = s => key(s.player) + "|" + key(s.hero);
+      for (const s of slots) s.prior = seen[id(s)] || 0;
+      for (const s of slots) seen[id(s)] = (seen[id(s)] || 0) + 1;
+    }
+    return list;
   }
 
   const bump = (o, k, won, s) => {
@@ -75,17 +84,25 @@
   }
 
   // Elo: kaikki aloittavat 1000:sta, joukkueen vahvuus = pelaajien keskiarvo, K = 32.
+  // Vieras hero on tasoitus: pelaajan odotettu voitto lasketaan kuin joukkue olisi näin monta
+  // pistettä heikompi. Vastustajien tasoitukset vaikuttavat toiseen suuntaan, joten pisteet eivät paisu.
+  const HERO_HANDICAP = [100, 60, 30];
   function elo(matches, players) {
-    const R = {}, hist = {};
+    const R = {}, hist = {}, mean = a => a.reduce((t, x) => t + x, 0) / a.length;
     for (const m of matches) {
       if (!m.winner) continue;
-      const W = [...new Set(m.win.map(s => s.player).filter(Boolean))], L = [...new Set(m.lose.map(s => s.player).filter(Boolean))];
-      if (!W.length || !L.length) continue;
-      const avg = a => a.reduce((t, n) => t + (R[n] ?? 1000), 0) / a.length;
-      const delta = 32 * (1 - 1 / (1 + 10 ** ((avg(L) - avg(W)) / 400)));
-      for (const [team, d] of [[W, delta], [L, -delta]]) for (const n of team) {
-        R[n] = (R[n] ?? 1000) + d; (hist[n] ??= []).push({ date: m.date, r: R[n], d });
-      }
+      const team = side => {
+        const names = [...new Set(side.map(s => s.player).filter(Boolean))];
+        return { names, avg: mean(names.map(n => R[n] ?? 1000)), hc: names.map(n => mean(side.filter(s => s.player === n).map(s => s.hero ? HERO_HANDICAP[s.prior] || 0 : 0))) };
+      };
+      const W = team(m.win), L = team(m.lose);
+      if (!W.names.length || !L.names.length) continue;
+      const next = [];
+      for (const [me, foe, won] of [[W, L, 1], [L, W, 0]]) me.names.forEach((n, i) => {
+        const expected = 1 / (1 + 10 ** (((foe.avg - mean(foe.hc)) - (me.avg - me.hc[i])) / 400));
+        next.push([n, 32 * (won - expected)]);
+      });
+      for (const [n, d] of next) { R[n] = (R[n] ?? 1000) + d; (hist[n] ??= []).push({ date: m.date, r: R[n], d }); }
     }
     for (const n in players) { players[n].elo = R[n] ?? 1000; players[n].eloHist = hist[n] || []; }
   }
