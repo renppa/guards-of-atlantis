@@ -9,7 +9,7 @@ main:focus{outline:none}
 header{background:#0f2636;color:#fff}
 .bar{max-width:1120px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:24px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 23px/1 var(--head);white-space:nowrap}
-.brand svg{width:30px}.brand small{font:500 14px Saira,sans-serif;color:#a9c1cd;margin-left:4px}
+.brand img{display:block;flex:none;width:48px;height:48px}.brand small{font:500 14px Saira,sans-serif;color:#a9c1cd;margin-left:4px}
 nav{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
 nav a{padding:8px 12px;text-decoration:none;color:#c5d6de;border-radius:6px;font-weight:500;white-space:nowrap}
 nav a:hover{color:#fff}nav a[aria-current]{background:#23445a;color:#fff}
@@ -99,7 +99,7 @@ main{padding:20px 12px 60px}h1{font-size:33px}.grid{grid-template-columns:minmax
 .stack .vs{grid-template-columns:minmax(0,1fr);gap:24px}.edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 46px 46px 30px;gap:4px}.edit input{padding:6px 7px}.x{width:30px}
 .lane b{font-size:38px}.lane div{padding:0 14px;font-size:13px;white-space:nowrap;min-width:150px}.tiles{gap:12px 26px}
 }
-@media(max-width:380px){nav a{padding:10px 6px;font-size:14px}.brand{font-size:18px}.bar .btn{padding:8px 12px}}
+@media(max-width:380px){nav a{padding:10px 6px;font-size:14px}.brand{font-size:18px}.brand img{width:40px;height:40px}.bar .btn{padding:8px 12px}}
 .pw{display:grid;gap:4px;max-width:320px;font-weight:600}.pw small{font-weight:400}
 @media(max-width:560px){.vs.stacked{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:761px){.match .vs{gap:36px}}
