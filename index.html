@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Guards of Atlantis – PK-seutu</title>
+<meta name="description" content="PK-seudun Guards of Atlantis -ottelut, tilastot ja hero-drafter">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 1v30L3 23.500V8.500z' fill='%232368c4'/><path d='M16 1v30l13-7.500V8.500z' fill='%23c8372d'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Saira:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1v30L3 23.500V8.500z" fill="#4a8fe8"/><path d="M16 1v30l13-7.500V8.500z" fill="#e0584c"/></svg><span>Guards of Atlantis <small>PK-seutu</small></span></a>
+    <nav aria-label="Sivut">
+      <a href="#/">Yhteenveto</a><a href="#/pelaajat">Pelaajat</a><a href="#/herot">Herot</a><a href="#/ottelut">Ottelut</a><a href="#/drafter">Drafter</a>
+    </nav>
+    <a class="btn add" href="#/lisaa">Lisää ottelu</a>
+  </div>
+</header>
+<div id="notice" class="notice" hidden></div>
+<main id="app" tabindex="-1"><p class="muted">Ladataan otteluita…</p></main>
+<div id="tip" role="tooltip" hidden></div>
+<datalist id="dl-players"></datalist><datalist id="dl-heroes"></datalist><datalist id="dl-maps"></datalist>
+<script src="config.js"></script><script src="stats.js"></script><script src="app.js"></script>
+</body>
+</html>
