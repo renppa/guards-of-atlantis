@@ -14,7 +14,12 @@
 
   const num = v => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v))) ? null : Number(v);
 
+  // Taulukossa esiintyvät kirjoitusvirheet -> virallinen nimi
+  const HERO_FIX = { nebhker: "Nebkher" };
+
   function normalize(raw) {
+    const fix = s => [s[0], HERO_FIX[key(s[1])] || s[1], s[2], s[3]];
+    raw = raw.map(m => ({ ...m, win: m.win.map(fix), lose: m.lose.map(fix) }));
     const slots = raw.flatMap(m => [...m.win, ...m.lose]);
     const P = canonMap(slots.map(s => clean(s[0]))), H = canonMap(slots.map(s => clean(s[1])));
     const side = a => a.map(s => ({ player: P[key(s[0])] || "", hero: H[key(s[1])] || "", k: num(s[2]), d: num(s[3]) }))

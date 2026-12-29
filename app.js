@@ -7,7 +7,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const COLOR = { blue: "Sininen", red: "Punainen" };
 const COND = { kills: "Tapot", push: "Push", lane: "Lane" };
 const COND_LONG = { kills: "voitto tapoilla", push: "puskemalla baseen", lane: "push counterit loppuivat" };
-const HEROES = "Arien,Bain,Brogan,Brynn,Cutter,Dodger,Emmitt,Garrus,Gydion,Hanu,Ignatia,Min,Misa,Mortimer,Mrak,Nebhker,Razzle,Rowenna,Sabina,Silverarrow,Snorri,Swift,Takahide,Tali,Tigerclaw,Trinkets,Ursafar,Wasp,Whisper,Widget,Wuk,Xargatha".split(",");
+const HEROES = "Arien,Bain,Brogan,Brynn,Cutter,Dodger,Emmitt,Garrus,Gydion,Hanu,Ignatia,Min,Misa,Mortimer,Mrak,Nebkher,Razzle,Rowenna,Sabina,Silverarrow,Snorri,Swift,Takahide,Tali,Tigerclaw,Trinkets,Ursafar,Wasp,Whisper,Widget,Wuk,Xargatha".split(",");
 
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("goa." + k)) ?? d; } catch { return d; } },
