@@ -25,7 +25,6 @@ const day = d => { const [y, m, dd] = d.split("-"); return `${+dd}.${+m}.${y}`; 
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "–";
 const pl = n => `<a class="lnk" href="#/pelaajat/${encodeURIComponent(n)}">${esc(n)}</a>`;
 const hl = n => `<a class="lnk" href="#/herot/${encodeURIComponent(n)}">${esc(n)}</a>`;
-const hex = n => `<span class="hex" aria-hidden="true">${esc(clean(n).slice(0, 2) || "?")}</span>`;
 const wrCell = r => `<span class="wr"><span>${pct(r.wr)}</span><i style="--p:${r.wr * 100}%"></i></span>`;
 const streak = n => n > 0 ? `${n} voittoa` : `${-n} tappiota`;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -91,7 +90,7 @@ function eloChart(h) {
 function matchCard(m) {
   const lose = m.winner === "red" ? "blue" : "red";
   const kd = s => s.k === null && s.d === null ? "" : `<span class="kd" data-tip="${s.k ?? 0} tappoa, ${s.d ?? 0} kuolemaa">${s.k ?? 0} / ${s.d ?? 0}</span>`;
-  const team = (t, c, label) => `<div class="team ${c}"><h3><span>${label}</span></h3>${t.map(s => `<div class="slot">${hex(s.hero)}<span>${s.player ? pl(s.player) : "–"}<small>${s.hero ? hl(s.hero) : "hero puuttuu"}</small></span>${kd(s)}</div>`).join("")}</div>`;
+  const team = (t, c, label) => `<div class="team ${c}"><h3><span>${label}</span></h3>${t.map(s => `<div class="slot"><span>${s.player ? pl(s.player) : "–"}<small>${s.hero ? hl(s.hero) : "hero puuttuu"}</small></span>${kd(s)}</div>`).join("")}</div>`;
   return `<article class="card match"><div class="meta"><h3>${day(m.date)}</h3><span>${cap(m.map)}, ${m.win.length}–${m.lose.length}</span><span class="muted">${m.winner ? `Voitto: ${COND[m.condition] || "ei kirjattu"}` : "Tulosta ei kirjattu, ei mukana tilastoissa"}</span></div>
   <div class="vs">${team(m.win, m.winner || "", m.winner ? `${COLOR[m.winner]} voitti` : "Joukkue 1")}${team(m.lose, m.winner ? lose : "", m.winner ? COLOR[lose] : "Joukkue 2")}</div></article>`;
 }
@@ -224,7 +223,7 @@ function teamDrafter() {
   let res = "";
   if (dr.teams) {
     const p = Math.round(winProb(dr.teams.blue, dr.teams.red) * 100);
-    const team = c => { const t = dr.teams[c]; return `<div class="card"><div class="team ${c}"><h3>${COLOR[c]}</h3>${t.map(x => { const s = pStat(x); return `<div class="slot"><span></span><span><b>${esc(x)}</b><small>${s.g ? `${s.g} ott., voitto ${pct(s.wr)}` : "uusi pelaaja"}</small></span><span class="kd muted">rating ${Math.round(s.elo)}</span></div>`; }).join("")}
+    const team = c => { const t = dr.teams[c]; return `<div class="card"><div class="team ${c}"><h3>${COLOR[c]}</h3>${t.map(x => { const s = pStat(x); return `<div class="slot"><span><b>${esc(x)}</b><small>${s.g ? `${s.g} ott., voitto ${pct(s.wr)}` : "uusi pelaaja"}</small></span><span class="kd muted">rating ${Math.round(s.elo)}</span></div>`; }).join("")}
       <p class="muted small" style="margin:10px 0 0">Keskimäärin: rating ${Math.round(mean(t, s => s.elo))}, otteluita ${dec(mean(t, s => s.g), 0)}</p></div></div>`; };
     res = `<div class="vs stacked">${team("blue")}${team("red")}</div><p>Ratingin mukaan sininen voittaa ${p} % ja punainen ${100 - p} % todennäköisyydellä.</p><div class="acts"><button class="btn sec" data-tomatch>Siirrä ottelulomakkeelle</button></div>`;
   }
@@ -237,7 +236,7 @@ function teamDrafter() {
 }
 function heroDrafter() {
   const p = pool(), list = heroList();
-  const card = (h, i) => `<div class="pick" style="--i:${i}">${hex(h)}<h3>${hl(h)}</h3><div class="small muted">${heroStat(h)}</div><button class="chip" data-swap="${i}">Vaihda</button></div>`;
+  const card = (h, i) => `<div class="pick" style="--i:${i}"><h3>${hl(h)}</h3><div class="small muted">${heroStat(h)}</div><button class="chip" data-swap="${i}">Vaihda</button></div>`;
   return `<section class="card"><h2>Valitse herot, joista arvotaan (${p.length}/${list.length})</h2><div class="chips">${list.map(h => `<button class="chip" data-dhero="${esc(key(h))}" aria-pressed="${!dr.off.includes(key(h))}">${esc(h)}</button>`).join("")}</div>
   <div class="acts" style="margin-bottom:24px"><button class="btn sec" data-dall="1">Valitse kaikki</button><button class="btn sec" data-dall="0">Poista kaikki</button><button class="btn sec" data-dlast>Poista edellisen ottelun herot</button></div>
   <label for="dcount" style="font-weight:600;display:block;margin-bottom:8px">Montako heroa arvotaan?</label>
