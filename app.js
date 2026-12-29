@@ -26,14 +26,14 @@ const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "–";
 const pl = n => `<a class="lnk" href="#/pelaajat/${encodeURIComponent(n)}">${esc(n)}</a>`;
 const hl = n => `<a class="lnk" href="#/herot/${encodeURIComponent(n)}">${esc(n)}</a>`;
 const wrCell = r => `<span class="wr"><span>${pct(r.wr)}</span><i style="--p:${r.wr * 100}%"></i></span>`;
-const streak = n => n > 0 ? `${n} voittoa` : `${-n} tappiota`;
+const streak = n => n > 0 ? `${n} ${n === 1 ? "voitto" : "voittoa"}` : `${-n} ${n === -1 ? "tappio" : "tappiota"}`;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 /* ---------- lajiteltavat taulukot ---------- */
 const tables = {};
 function table(id, cols, rows, sort) {
   tables[id] = { cols, rows, sort: ui.sort[id] || sort };
-  return `<div class="scroll" data-table="${id}">${tableHtml(id)}</div>`;
+  return `<div class="scroll t-${id}" data-table="${id}">${tableHtml(id)}</div>`;
 }
 function tableHtml(id) {
   const { cols, rows, sort: [sk, dir] } = tables[id];
@@ -44,17 +44,17 @@ function tableHtml(id) {
     const c = typeof x === "string" ? String(x).localeCompare(String(y), "fi") : x === y ? 0 : x < y ? -1 : 1;
     return c * dir || (b.g || 0) - (a.g || 0);
   });
-  return `<table><thead><tr>${cols.map(c => `<th class="${c.l ? "l" : ""}" ${c.k === sk ? `aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sort="${c.k}" ${c.tip ? `data-tip="${esc(c.tip)}"` : ""}>${c.t}${c.k === sk ? (dir > 0 ? " ↑" : " ↓") : ""}</button></th>`).join("")}</tr></thead>
-  <tbody>${sorted.map(r => `<tr>${cols.map(c => `<td class="${c.l ? "l" : ""}">${c.h ? c.h(r) : esc(r[c.k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  return `<table><thead><tr>${cols.map(c => `<th class="${c.l ? "l" : ""} ${c.p || ""}" ${c.k === sk ? `aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}><button data-sort="${c.k}" ${c.tip ? `data-tip="${esc(c.tip)}"` : ""}>${c.t}${c.k === sk ? (dir > 0 ? " ↑" : " ↓") : ""}</button></th>`).join("")}</tr></thead>
+  <tbody>${sorted.map(r => `<tr>${cols.map(c => `<td class="${c.l ? "l" : ""} ${c.p || ""}">${c.h ? c.h(r) : esc(r[c.k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 const base = link => [
-  { k: "name", t: "Nimi", l: 1, h: r => link(r.name) }, { k: "g", t: "Ottelut" }, { k: "w", t: "Voitot" },
+  { k: "name", t: "Nimi", l: 1, h: r => link(r.name) }, { k: "g", t: "Ottelut" }, { k: "w", t: "Voitot", p: "hs" },
   { k: "wr", t: "Voitto-%", h: wrCell }
 ];
 const kdCols = [
-  { k: "k", t: "Tapot" }, { k: "d", t: "Kuolemat" }, { k: "kd", t: "K/D", h: r => dec(r.kd), tip: "Tapot jaettuna kuolemilla. ∞ = ei yhtään kuolemaa." },
-  { k: "kpg", t: "Tapot/ott.", h: r => dec(r.kpg), tip: "Vain ottelut, joista tapot on kirjattu." },
-  { k: "dpg", t: "Kuol./ott.", h: r => dec(r.dpg), tip: "Vain ottelut, joista kuolemat on kirjattu." }
+  { k: "k", t: "Tapot", p: "hm" }, { k: "d", t: "Kuolemat", p: "hm" }, { k: "kd", t: "K/D", p: "hs", h: r => dec(r.kd), tip: "Tapot jaettuna kuolemilla. ∞ = ei yhtään kuolemaa." },
+  { k: "kpg", t: "Tapot/ott.", p: "hl", h: r => dec(r.kpg), tip: "Vain ottelut, joista tapot on kirjattu." },
+  { k: "dpg", t: "Kuol./ott.", p: "hl", h: r => dec(r.dpg), tip: "Vain ottelut, joista kuolemat on kirjattu." }
 ];
 const small = (link, label) => [{ k: "name", t: label, l: 1, h: r => link(r.name) }, { k: "g", t: "Ottelut" }, { k: "w", t: "Voitot" }, { k: "wr", t: "Voitto-%", v: r => r.g ? r.w / r.g : null, h: r => r.g ? wrCell({ wr: r.w / r.g }) : `<span class="muted">–</span>` }];
 
@@ -138,13 +138,13 @@ function listPage(kind) {
   const isP = kind === "players", s = compute(filtered()), link = isP ? pl : hl, n = s.done.length;
   const rows = Object.values(s[kind]).filter(p => p.g >= ui.min);
   const cols = isP
-    ? [base(pl)[0], { k: "elo", t: "Rating", h: r => Math.round(r.elo), tip: "Elo: alku 1000, voitto vahvempaa joukkuetta vastaan nostaa enemmän." }, ...base(pl).slice(1), ...kdCols, { k: "streak", t: "Putki", h: r => streak(r.streak) }, { k: "best", t: "Pisin voittoputki" }, { k: "variety", t: "Eri heroja" }, { k: "fav", t: "Pelatuin hero", l: 1, h: r => hl(r.fav) }]
-    : [...base(hl), { k: "pick", t: "Mukana", v: r => r.g, h: r => pct(r.g / n), tip: "Osuus otteluista, joissa hero oli mukana." }, ...kdCols, { k: "variety", t: "Eri pelaajia" }, { k: "fav", t: "Eniten pelannut", l: 1, h: r => pl(r.fav) }, { k: "last", t: "Viimeksi", h: r => day(r.last) }];
+    ? [base(pl)[0], { k: "elo", t: "Rating", h: r => Math.round(r.elo), tip: "Elo: alku 1000, voitto vahvempaa joukkuetta vastaan nostaa enemmän." }, ...base(pl).slice(1), ...kdCols, { k: "streak", t: "Putki", p: "hm", h: r => streak(r.streak) }, { k: "best", t: "Pisin putki", p: "hl", tip: "Pisin voittoputki" }, { k: "variety", t: "Eri heroja", p: "hm" }, { k: "fav", t: "Pelatuin hero", l: 1, p: "hl", h: r => hl(r.fav) }]
+    : [...base(hl), { k: "pick", t: "Mukana", p: "hs", v: r => r.g, h: r => pct(r.g / n), tip: "Osuus otteluista, joissa hero oli mukana." }, ...kdCols, { k: "variety", t: "Eri pelaajia", p: "hl" }, { k: "fav", t: "Eniten pelannut", l: 1, p: "hm", h: r => pl(r.fav) }, { k: "last", t: "Viimeksi", p: "hm", h: r => day(r.last) }];
   const seen = new Set(Object.keys(s.heroes).map(key)), never = heroList().filter(h => !seen.has(key(h)));
   const pairs = (isP ? s.playerPairs : s.heroPairs).filter(p => p.g >= Math.max(ui.min, isP ? 3 : 2));
-  return top(isP ? "Pelaajat" : "Herot", filters(true)) + `<section class="card">${table(kind, cols, rows, isP ? ["elo", -1] : ["wr", -1])}</section>
+  return top(isP ? "Pelaajat" : "Herot", filters(true)) + `<section class="card">${table(kind, cols, rows, isP ? ["elo", -1] : ["wr", -1])}<p class="muted small more">Kapealla näytöllä osa sarakkeista on piilossa. Lisää tilastoja näet napauttamalla nimeä.</p></section>
   ${!isP && never.length ? `<p class="muted">Ei vielä pelattu näillä rajauksilla: ${never.map(esc).join(", ")}</p>` : ""}
-  <section class="card" style="margin-top:16px"><h2>${isP ? "Parit samassa joukkueessa" : "Heroparit samassa joukkueessa"}</h2>${table(kind + "Pairs", [{ k: "name", t: "Pari", l: 1, h: r => link(r.a) + " + " + link(r.b) }, { k: "g", t: "Ottelut" }, { k: "w", t: "Voitot" }, { k: "wr", t: "Voitto-%", h: wrCell }], pairs, ["wr", -1])}</section>`;
+  <section class="card" style="margin-top:16px"><h2>${isP ? "Parit samassa joukkueessa" : "Heroparit samassa joukkueessa"}</h2>${table(kind + "Pairs", [{ k: "name", t: "Pari", l: 1, h: r => link(r.a) + " + " + link(r.b) }, { k: "g", t: "Ottelut" }, { k: "w", t: "Voitot", p: "hs" }, { k: "wr", t: "Voitto-%", h: wrCell }], pairs, ["wr", -1])}</section>`;
 }
 
 function detail(kind, name) {
