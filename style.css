@@ -102,3 +102,5 @@ main{padding:20px 12px 60px}h1{font-size:33px}.grid{grid-template-columns:minmax
 }
 @media(max-width:380px){nav a{padding:10px 6px;font-size:14px}.brand{font-size:18px}.bar .btn{padding:8px 12px}}
 .pw{display:grid;gap:4px;max-width:320px;font-weight:600}.pw small{font-weight:400}
+@media(max-width:560px){.vs.stacked{grid-template-columns:minmax(0,1fr)}}
+.stacked .slot{gap:0}

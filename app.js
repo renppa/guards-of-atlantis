@@ -178,40 +178,77 @@ function matchList() {
 const heroList = () => { const m = {}; for (const h of [...HEROES, ...Object.keys(all?.heroes || {})]) m[key(h)] = h; return Object.values(m).sort((a, b) => a.localeCompare(b, "fi")); };
 const rnd = n => { const a = new Uint32Array(1), lim = Math.floor(2 ** 32 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1);[a[i], a[j]] = [a[j], a[i]]; } return a; };
-const dr = Object.assign({ mode: "heroes", count: 6, per: 1, off: [], players: [], result: null }, store.get("draft", {}));
+const dr = Object.assign({ tab: "teams", method: "balanced", use: ["elo", "games"], players: [], teams: null, off: [], count: 6, heroes: null }, store.get("draft2", {}));
 const pool = () => heroList().filter(h => !dr.off.includes(key(h)));
 const heroStat = h => { const e = all.heroes[h]; return e ? `${e.g} ott., voitto ${pct(e.wr)}` : "ei vielä pelattu"; };
-function drafter() {
-  const p = pool(), names = uniq([...Object.values(all.players).sort((a, b) => b.g - a.g).slice(0, 24).map(x => x.name), ...dr.players]);
-  names.sort((a, b) => (all.players[b]?.g || 0) - (all.players[a]?.g || 0));
-  const need = dr.players.length * dr.per, teams = dr.mode === "teams";
-  const problem = teams ? (dr.players.length < 2 ? "Valitse vähintään kaksi pelaajaa." : dr.players.length > 10 ? "Pelaajia voi olla enintään 10." : need > p.length ? `Tarvitaan ${need} heroa, mutta valittuna on ${p.length}.` : "") : p.length < 1 ? "Valitse vähintään yksi hero." : "";
-  const card = (h, i, pos) => `<div class="pick" style="--i:${i}">${hex(h)}<h3>${hl(h)}</h3><div class="small muted">${heroStat(h)}</div><button class="chip" data-swap="${pos}">Vaihda</button></div>`;
-  let res = "";
-  if (dr.result?.heroes && !teams) res = `<div class="draft">${dr.result.heroes.map((h, i) => card(h, i, i)).join("")}</div>`;
-  if (dr.result?.teams && teams) res = `<div class="vs">${["blue", "red"].map(c => `<div class="card"><div class="team ${c}"><h3>${COLOR[c]}</h3>${dr.result.teams[c].map(x => `<div class="slot">${hex(x.heroes[0])}<span>${esc(x.player)}<small>${x.heroes.map(hl).join(" tai ")}</small></span></div>`).join("")}</div></div>`).join("")}</div><div class="acts"><button class="btn sec" data-tomatch>Siirrä ottelulomakkeelle</button></div>`;
-  return top("Random drafter") + `<section class="card">
-  <fieldset class="seg"><legend>Mitä arvotaan?</legend>${[["heroes", "Pelkät herot"], ["teams", "Joukkueet ja herot"]].map(([v, t]) => `<label><input type="radio" name="dmode" value="${v}" ${dr.mode === v ? "checked" : ""}><span>${t}</span></label>`).join("")}</fieldset>
-  ${teams ? `<fieldset><legend>Pelaajat (${dr.players.length})</legend><div class="chips">${names.map(n => `<button class="chip" data-dplayer="${esc(n)}" aria-pressed="${dr.players.includes(n)}">${esc(n)}</button>`).join("")}</div>
-  <form id="dadd" class="filters" style="margin:12px 0 20px"><input name="n" aria-label="Uusi pelaaja" placeholder="Muu pelaaja" maxlength="30" style="width:200px"><button class="btn sec">Lisää</button></form></fieldset>` : ""}
-  <label for="dcount" style="font-weight:600;display:block;margin-bottom:8px">${teams ? "Hero-vaihtoehtoja per pelaaja" : "Heroja"}</label>
-  <div class="step"><button class="btn sec" data-step="-1" aria-label="Vähemmän">−</button><input id="dcount" type="number" inputmode="numeric" min="1" max="${teams ? 5 : p.length}" value="${teams ? dr.per : dr.count}"><button class="btn sec" data-step="1" aria-label="Enemmän">+</button></div>
-  <div class="acts"><button class="btn" data-draw ${problem ? "disabled" : ""}>${teams ? "Arvo joukkueet ja herot" : "Arvo herot"}</button></div>${problem ? `<p class="muted">${problem}</p>` : ""}</section>
-  <div style="margin:20px 0" aria-live="polite">${res}</div>
-  <section class="card"><h2>Arvonnassa mukana ${p.length}/${heroList().length} heroa</h2><p class="muted">Poista hero arvonnasta napauttamalla sitä.</p><div class="chips">${heroList().map(h => `<button class="chip" data-dhero="${esc(key(h))}" aria-pressed="${!dr.off.includes(key(h))}">${esc(h)}</button>`).join("")}</div>
-  <div class="acts"><button class="btn sec" data-dall="1">Valitse kaikki</button><button class="btn sec" data-dall="0">Tyhjennä</button><button class="btn sec" data-dlast>Poista edellisen ottelun herot</button></div></section>`;
-}
-const clampDraft = () => { dr.count = Math.max(1, Math.min(pool().length || 1, Math.floor(dr.count) || 1)); dr.per = Math.max(1, Math.min(5, Math.floor(dr.per) || 1)); };
-const keepScroll = () => { const y = scrollY; clampDraft(); store.set("draft", dr); render(false); scrollTo(0, y); };
-function draw() {
-  clampDraft();
-  if (dr.mode === "heroes") dr.result = { heroes: shuffle(pool()).slice(0, dr.count) };
-  else {
-    const ps = shuffle(dr.players), hs = shuffle(pool()), first = rnd(2) ? "blue" : "red", half = Math.ceil(ps.length / 2);
-    const give = ps.map((player, i) => ({ player, heroes: hs.slice(i * dr.per, (i + 1) * dr.per) }));
-    dr.result = { teams: { [first]: give.slice(0, half), [first === "blue" ? "red" : "blue"]: give.slice(half) } };
+const USE = { elo: ["Rating", "yhtä vahvat joukkueet"], games: ["Pelatut ottelut", "kokeneet jaetaan tasan"], mates: ["Vaihtelevat parit", "erottaa usein yhdessä pelanneet"] };
+const pStat = n => { const p = all.players[n]; return p ? { elo: p.elo, g: p.g, wr: p.wr, mates: p.mates } : { elo: 1000, g: 0, wr: null, mates: {} }; };
+const mean = (t, f) => t.reduce((s, n) => s + f(pStat(n)), 0) / t.length;
+const winProb = (a, b) => 1 / (1 + 10 ** ((mean(b, p => p.elo) - mean(a, p => p.elo)) / 400));
+
+// Käy läpi kaikki jaot ja arpoo yhden lähes parhaista, jotta uusi arvonta voi antaa eri joukkueet.
+function balancedTeams(ps, use) {
+  const n = ps.length, size = Math.ceil(n / 2), splits = [];
+  for (let mask = 0; mask < 1 << n; mask++) {
+    const a = ps.filter((_, i) => mask >> i & 1);
+    if (a.length !== size || (n % 2 === 0 && !(mask & 1))) continue;
+    const b = ps.filter((_, i) => !(mask >> i & 1));
+    const together = t => t.reduce((s, x, i) => s + t.slice(i + 1).reduce((q, y) => q + (pStat(x).mates[y]?.g || 0), 0), 0);
+    splits.push({ a, b, elo: Math.abs(mean(a, p => p.elo) - mean(b, p => p.elo)), games: Math.abs(mean(a, p => p.g) - mean(b, p => p.g)), mates: together(a) + together(b) });
   }
-  keepScroll();
+  for (const k of use) {
+    const v = splits.map(s => s[k]), lo = Math.min(...v), span = Math.max(...v) - lo || 1;
+    for (const s of splits) s.score = (s.score || 0) + (s[k] - lo) / span / use.length;
+  }
+  splits.sort((x, y) => x.score - y.score);
+  const near = splits.filter(s => s.score <= splits[0].score + .08).slice(0, 8), pick = near[rnd(near.length)];
+  return [pick.a, pick.b];
+}
+function drawTeams() {
+  const ps = shuffle(dr.players), half = Math.ceil(ps.length / 2);
+  const [a, b] = dr.method === "balanced" && dr.use.length ? balancedTeams(ps, dr.use) : [ps.slice(0, half), ps.slice(half)];
+  dr.teams = rnd(2) ? { blue: a, red: b } : { blue: b, red: a };
+}
+const drawHeroes = () => { clampDraft(); dr.heroes = shuffle(pool()).slice(0, dr.count); };
+
+function drafter() {
+  const tabs = `<fieldset class="seg"><legend class="muted">Mitä arvotaan?</legend>${[["teams", "Joukkueet"], ["heroes", "Herot"]].map(([v, t]) => `<label><input type="radio" name="dtab" value="${v}" ${dr.tab === v ? "checked" : ""}><span>${t}</span></label>`).join("")}</fieldset>`;
+  return dr.tab === "teams" ? top("Random team drafter") + tabs + teamDrafter() : top("Random hero drafter") + tabs + heroDrafter();
+}
+function teamDrafter() {
+  const names = [...new Set([...Object.values(all.players).sort((a, b) => b.g - a.g).slice(0, 24).map(x => x.name), ...dr.players])];
+  const n = dr.players.length, bal = dr.method === "balanced";
+  const problem = n < 2 ? "Valitse vähintään kaksi pelaajaa." : n > 10 ? "Pelaajia voi olla enintään 10." : bal && !dr.use.length ? "Valitse vähintään yksi huomioitava asia." : "";
+  let res = "";
+  if (dr.teams) {
+    const p = Math.round(winProb(dr.teams.blue, dr.teams.red) * 100);
+    const team = c => { const t = dr.teams[c]; return `<div class="card"><div class="team ${c}"><h3>${COLOR[c]}</h3>${t.map(x => { const s = pStat(x); return `<div class="slot"><span></span><span><b>${esc(x)}</b><small>${s.g ? `${s.g} ott., voitto ${pct(s.wr)}` : "uusi pelaaja"}</small></span><span class="kd muted">rating ${Math.round(s.elo)}</span></div>`; }).join("")}
+      <p class="muted small" style="margin:10px 0 0">Keskimäärin: rating ${Math.round(mean(t, s => s.elo))}, otteluita ${dec(mean(t, s => s.g), 0)}</p></div></div>`; };
+    res = `<div class="vs stacked">${team("blue")}${team("red")}</div><p>Ratingin mukaan sininen voittaa ${p} % ja punainen ${100 - p} % todennäköisyydellä.</p><div class="acts"><button class="btn sec" data-tomatch>Siirrä ottelulomakkeelle</button></div>`;
+  }
+  return `<section class="card"><fieldset><legend>Pelaajat (${n})</legend><div class="chips">${names.map(x => `<button class="chip" data-dplayer="${esc(x)}" aria-pressed="${dr.players.includes(x)}">${esc(x)}</button>`).join("")}</div>
+  <form id="dadd" class="filters" style="margin:12px 0 20px"><input name="n" aria-label="Uusi pelaaja" placeholder="Muu pelaaja" maxlength="30" style="width:200px"><button class="btn sec">Lisää</button>${n ? `<button type="button" class="btn sec" data-dnone>Tyhjennä valinnat</button>` : ""}</form></fieldset>
+  <fieldset class="seg"><legend>Jakotapa</legend>${[["random", "Täysin satunnainen", "pelkkä arpa"], ["balanced", "Tasoitettu", "huomioi pelihistorian"]].map(([v, t, s]) => `<label><input type="radio" name="dmethod" value="${v}" ${dr.method === v ? "checked" : ""}><span>${t}<small>${s}</small></span></label>`).join("")}</fieldset>
+  ${bal ? `<fieldset class="seg"><legend>Mitä huomioidaan?</legend>${Object.entries(USE).map(([v, [t, s]]) => `<label><input type="checkbox" name="duse" value="${v}" ${dr.use.includes(v) ? "checked" : ""}><span>${t}<small>${s}</small></span></label>`).join("")}</fieldset>` : ""}
+  <button class="btn" data-draw ${problem ? "disabled" : ""}>Arvo joukkueet</button>${problem ? `<p class="muted">${problem}</p>` : ""}</section>
+  <div id="dres" style="margin:20px 0" aria-live="polite">${res}</div>`;
+}
+function heroDrafter() {
+  const p = pool(), list = heroList();
+  const card = (h, i) => `<div class="pick" style="--i:${i}">${hex(h)}<h3>${hl(h)}</h3><div class="small muted">${heroStat(h)}</div><button class="chip" data-swap="${i}">Vaihda</button></div>`;
+  return `<section class="card"><h2>Valitse herot, joista arvotaan (${p.length}/${list.length})</h2><div class="chips">${list.map(h => `<button class="chip" data-dhero="${esc(key(h))}" aria-pressed="${!dr.off.includes(key(h))}">${esc(h)}</button>`).join("")}</div>
+  <div class="acts" style="margin-bottom:24px"><button class="btn sec" data-dall="1">Valitse kaikki</button><button class="btn sec" data-dall="0">Poista kaikki</button><button class="btn sec" data-dlast>Poista edellisen ottelun herot</button></div>
+  <label for="dcount" style="font-weight:600;display:block;margin-bottom:8px">Montako heroa arvotaan?</label>
+  <div class="step"><button class="btn sec" data-step="-1" aria-label="Vähemmän">−</button><input id="dcount" type="number" inputmode="numeric" min="1" max="${p.length}" value="${dr.count}"><button class="btn sec" data-step="1" aria-label="Enemmän">+</button></div>
+  <div class="acts"><button class="btn" data-draw ${p.length ? "" : "disabled"}>Arvo herot</button></div>${p.length ? "" : `<p class="muted">Valitse vähintään yksi hero.</p>`}</section>
+  <div id="dres" style="margin:20px 0" aria-live="polite">${dr.heroes ? `<div class="draft">${dr.heroes.map(card).join("")}</div>` : ""}</div>`;
+}
+const clampDraft = () => { dr.count = Math.max(1, Math.floor(dr.count) || 1); const n = pool().length; if (n) dr.count = Math.min(n, dr.count); };
+const keepScroll = () => { const y = scrollY; clampDraft(); store.set("draft2", dr); const f = document.activeElement, sel = f?.name && f.value ? `[name="${f.name}"][value="${f.value}"]` : f?.dataset?.dplayer ? `[data-dplayer="${CSS.escape(f.dataset.dplayer)}"]` : f?.dataset?.dhero ? `[data-dhero="${CSS.escape(f.dataset.dhero)}"]` : "";
+  render(false); scrollTo(0, y); if (sel) $(sel)?.focus({ preventScroll: true }); };
+function draw() {
+  dr.tab === "teams" ? drawTeams() : drawHeroes(); keepScroll();
+  $("#dres").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
 /* ---------- ottelun lisäys ---------- */
@@ -312,13 +349,14 @@ document.addEventListener("click", e => {
   else if ("more" in d) { ui.mshow += 20; $("#mlist").innerHTML = matchList(); }
   else if (d.allm) { ui.mq = d.allm; location.hash = "#/ottelut"; }
   else if ("draw" in d) draw();
-  else if (d.step) { dr.mode === "teams" ? dr.per += +d.step : dr.count += +d.step; keepScroll(); $(`[data-step="${d.step}"]`).focus({ preventScroll: true }); }
-  else if (d.swap) { const h = dr.result.heroes, free = pool().filter(x => !h.includes(x)); if (free.length) { h[+d.swap] = free[rnd(free.length)]; keepScroll(); } else notice("Arvonnassa ei ole enää vapaita heroja.", 4000); }
+  else if (d.step) { dr.count += +d.step; keepScroll(); $(`[data-step="${d.step}"]`).focus({ preventScroll: true }); }
+  else if (d.swap) { const h = dr.heroes, free = pool().filter(x => !h.includes(x)); if (free.length) { h[+d.swap] = free[rnd(free.length)]; keepScroll(); } else notice("Arvonnassa ei ole enää vapaita heroja.", 4000); }
   else if (d.dhero) { dr.off = dr.off.includes(d.dhero) ? dr.off.filter(x => x !== d.dhero) : [...dr.off, d.dhero]; keepScroll(); }
-  else if (d.dplayer) { dr.players = dr.players.includes(d.dplayer) ? dr.players.filter(x => x !== d.dplayer) : [...dr.players, d.dplayer]; keepScroll(); }
+  else if (d.dplayer) { dr.players = dr.players.includes(d.dplayer) ? dr.players.filter(x => x !== d.dplayer) : [...dr.players, d.dplayer]; dr.teams = null; keepScroll(); }
+  else if ("dnone" in d) { dr.players = []; dr.teams = null; keepScroll(); }
   else if (d.dall) { dr.off = d.dall === "1" ? [] : heroList().map(key); keepScroll(); }
   else if ("dlast" in d) { const m = all.done[all.done.length - 1]; if (m) dr.off = uniq([...dr.off, ...[...m.win, ...m.lose].map(s => key(s.hero))]); keepScroll(); }
-  else if ("tomatch" in d) { const f = blank(); for (const c of ["blue", "red"]) f[c] = dr.result.teams[c].map(x => [x.player, x.heroes.length === 1 ? x.heroes[0] : "", "", ""]); form = f; store.set("form", form); location.hash = "#/lisaa"; }
+  else if ("tomatch" in d) { const f = blank(); for (const c of ["blue", "red"]) f[c] = dr.teams[c].map(x => [x, "", "", ""]); form = f; store.set("form", form); location.hash = "#/lisaa"; }
   else if (d.addp) { form[d.addp].push(["", "", "", ""]); store.set("form", form); render(false); $(`[data-f="${d.addp}.${form[d.addp].length - 1}.0"]`).focus(); }
   else if (d.del) { const [c, i] = d.del.split("."); form[c].splice(+i, 1); store.set("form", form); render(false); }
   else if ("clear" in d) { form = blank(); store.set("form", null); showMsg(""); render(false); }
@@ -335,13 +373,15 @@ document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.filter) { filter[t.dataset.filter] = t.value; const y = scrollY; render(false); scrollTo(0, y); }
   else if ("min" in t.dataset) { ui.min = +t.value; render(false); }
-  else if (t.name === "dmode") { dr.mode = t.value; keepScroll(); }
-  else if (t.id === "dcount") { dr.mode === "teams" ? dr.per = +t.value : dr.count = +t.value; keepScroll(); }
+  else if (t.name === "dtab") { dr.tab = t.value; keepScroll(); }
+  else if (t.name === "dmethod") { dr.method = t.value; keepScroll(); }
+  else if (t.name === "duse") { dr.use = t.checked ? [...dr.use, t.value] : dr.use.filter(x => x !== t.value); keepScroll(); }
+  else if (t.id === "dcount") { dr.count = +t.value; keepScroll(); }
 });
 document.addEventListener("submit", e => {
   e.preventDefault();
   if (e.target.id === "mform") { if (API) submit(); }
-  else if (e.target.id === "dadd") { const raw = clean(e.target.n.value), n = known(raw, Object.keys(all.players)) || raw; if (n && !dr.players.some(x => key(x) === key(n))) dr.players.push(n); keepScroll(); }
+  else if (e.target.id === "dadd") { const raw = clean(e.target.n.value), n = known(raw, Object.keys(all.players)) || raw; if (n && !dr.players.some(x => key(x) === key(n))) { dr.players.push(n); dr.teams = null; } keepScroll(); }
 });
 const tip = $("#tip");
 document.addEventListener("pointermove", e => {
