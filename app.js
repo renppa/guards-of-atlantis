@@ -14,6 +14,7 @@ const store = {
   set(k, v) { try { localStorage.setItem("goa." + k, JSON.stringify(v)); } catch { } }
 };
 
+document.body.insertAdjacentHTML("afterbegin", MEDALS.defs());
 let matches = [], all = null;
 const filter = { year: "", map: "", size: "" };
 const ui = { min: 3, sort: {}, mq: "", mshow: 20 };
@@ -24,6 +25,15 @@ const dec = (x, n = 2) => x === null || x === undefined ? "–" : x === Infinity
 const day = d => { const [y, m, dd] = d.split("-"); return `${+dd}.${+m}.${y}`; };
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "–";
 const pl = n => `<a class="lnk" href="#/pelaajat/${encodeURIComponent(n)}">${esc(n)}</a>`;
+const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
+// Mitali perustuu aina kaikkiin otteluihin, rajauksista riippumatta
+function medal(n, cls = "") {
+  const p = all.players[n], g = p ? p.g : 0;
+  if (g < MEDALS.MIN_GAMES) { const t = `Ei vielä mitalia: ${g}/${MEDALS.MIN_GAMES} ottelua`; return `<button type="button" class="medal ${cls}" data-tip="${t}" aria-label="${t}">${MEDALS.svg(null, 0)}</button>`; }
+  const k = MEDALS.rank(p.elo), t = `${k.name}: ${num(k.p)} p${k.next ? `. Seuraava ${k.next}: ${num(k.nextP)} p` : ""}`;
+  return `<button type="button" class="medal ${cls}" data-tip="${t}" aria-label="${t}">${MEDALS.svg(k.tier, k.stars)}</button>`;
+}
+const pm = n => `<span class="pm">${medal(n)}${pl(n)}</span>`;
 const hl = n => `<a class="lnk" href="#/herot/${encodeURIComponent(n)}">${esc(n)}</a>`;
 const wrCell = r => `<span class="wr"><span>${pct(r.wr)}</span><i style="--p:${r.wr * 100}%"></i></span>`;
 const streak = n => n > 0 ? `${n} ${n === 1 ? "voitto" : "voittoa"}` : `${-n} ${n === -1 ? "tappio" : "tappiota"}`;
@@ -56,7 +66,7 @@ const kdCols = [
   { k: "kpg", t: "Tapot/ott.", p: "hl", h: r => dec(r.kpg), tip: "Vain ottelut, joista tapot on kirjattu." },
   { k: "dpg", t: "Kuol./ott.", p: "hl", h: r => dec(r.dpg), tip: "Vain ottelut, joista kuolemat on kirjattu." }
 ];
-const small = (link, label) => [{ k: "name", t: label, l: 1, h: r => link(r.name) }, { k: "g", t: "Ottelut" }, { k: "w", t: "Voitot" }, { k: "wr", t: "Voitto-%", v: r => r.g ? r.w / r.g : null, h: r => r.g ? wrCell({ wr: r.w / r.g }) : `<span class="muted">–</span>` }];
+const small = (link, label) => [{ k: "name", t: label, l: 1, h: r => link(r.name) }, { k: "g", t: "Ottelut" }, { k: "w", t: "Voitot", p: "hs" }, { k: "wr", t: "Voitto-%", v: r => r.g ? r.w / r.g : null, h: r => r.g ? wrCell({ wr: r.w / r.g }) : `<span class="muted">–</span>` }];
 
 /* ---------- kaaviot ---------- */
 function hbars(rows, total) {
@@ -90,7 +100,7 @@ function eloChart(h) {
 function matchCard(m) {
   const lose = m.winner === "red" ? "blue" : "red";
   const kd = s => s.k === null && s.d === null ? "" : `<span class="kd" data-tip="${s.k ?? 0} tappoa, ${s.d ?? 0} kuolemaa">${s.k ?? 0} / ${s.d ?? 0}</span>`;
-  const team = (t, c, label) => `<div class="team ${c}"><h3><span>${label}</span></h3>${t.map(s => `<div class="slot"><span>${s.player ? pl(s.player) : "–"}<small>${s.hero ? hl(s.hero) : "hero puuttuu"}</small></span>${kd(s)}</div>`).join("")}</div>`;
+  const team = (t, c, label) => `<div class="team ${c}"><h3><span>${label}</span></h3>${t.map(s => `<div class="slot">${s.player ? medal(s.player) : ""}<span>${s.player ? pl(s.player) : "–"}<small>${s.hero ? hl(s.hero) : "hero puuttuu"}</small></span>${kd(s)}</div>`).join("")}</div>`;
   return `<article class="card match"><div class="meta"><h3>${day(m.date)}</h3><span>${cap(m.map)}, ${m.win.length}–${m.lose.length}</span><span class="muted">${m.winner ? `Voitto: ${COND[m.condition] || "ei kirjattu"}` : "Tulosta ei kirjattu, ei mukana tilastoissa"}</span></div>
   <div class="vs">${team(m.win, m.winner || "", m.winner ? `${COLOR[m.winner]} voitti` : "Joukkue 1")}${team(m.lose, m.winner ? lose : "", m.winner ? COLOR[lose] : "Joukkue 2")}</div></article>`;
 }
@@ -126,7 +136,7 @@ function home() {
   `<div class="lane" role="img" aria-label="Sininen ${b} voittoa, punainen ${r} voittoa"><div style="flex:${b || .01}"><b>${b}</b>Sinisen voitot, ${pct(b / n)}</div><div style="flex:${r || .01}"><b>${r}</b>Punaisen voitot, ${pct(r / n)}</div></div>
   <div class="tiles">${[[n, "ottelua"], [s.nights, "pelipäivää"], [Object.keys(s.players).length, "pelaajaa"], [Object.keys(s.heroes).length, "eri heroa"], [s.kills, "kirjattua tappoa"], [dec(s.killMatches ? s.kills / s.killMatches : null, 1), "tappoa / ottelu"]].map(([v, t]) => `<div class="tile"><b>${v}</b><span>${t}</span></div>`).join("")}</div>
   <div class="grid">
-  <section class="card"><h2>Pelaajien kärki</h2>${table("lead", [{ k: "name", t: "Pelaaja", l: 1, h: r => pl(r.name) }, { k: "elo", t: "Rating", h: r => Math.round(r.elo), tip: "Alku 1000. Voitto vahvempaa joukkuetta vastaan tai itselle vieraalla herolla nostaa enemmän." }, { k: "g", t: "Ottelut" }, { k: "wr", t: "Voitto-%", h: wrCell }], lead, ["elo", -1])}<p class="muted small">Vähintään ${lim} ottelua.</p></section>
+  <section class="card"><h2>Pelaajien kärki</h2>${table("lead", [{ k: "name", t: "Pelaaja", l: 1, h: r => pm(r.name) }, { k: "elo", t: "Rating", h: r => Math.round(r.elo), tip: "Alku 1000. Voitto vahvempaa joukkuetta vastaan tai itselle vieraalla herolla nostaa enemmän." }, { k: "g", t: "Ottelut" }, { k: "wr", t: "Voitto-%", h: wrCell }], lead, ["elo", -1])}<p class="muted small">Vähintään ${lim} ottelua.</p></section>
   <section class="card"><h2>Vahvimmat herot</h2>${table("hlead", [{ k: "name", t: "Hero", l: 1, h: r => hl(r.name) }, { k: "g", t: "Ottelut" }, { k: "wr", t: "Voitto-%", h: wrCell }], heroes, ["wr", -1])}<p class="muted small">Vähintään ${lim} ottelua.</p></section>
   <section class="card"><h2>Miten ottelut ratkeavat</h2>${hbars(ent(s.conds).map(([k, v]) => [COND[k], v]), n)}<h2 style="margin-top:24px">Kartat</h2>${hbars(ent(s.maps).map(([k, v]) => [cap(k), v]), n)}</section>
   <section class="card"><h2>Ennätykset</h2><dl class="rec">${recs.map(([x, t, f]) => `<div><b>${x.v}</b><span><dt>${t}</dt><dd>${names(x.rows, f)}</dd></span></div>`).join("")}</dl></section>
@@ -138,12 +148,13 @@ function listPage(kind) {
   const isP = kind === "players", s = compute(filtered()), link = isP ? pl : hl, n = s.done.length;
   const rows = Object.values(s[kind]).filter(p => p.g >= ui.min);
   const cols = isP
-    ? [base(pl)[0], { k: "elo", t: "Rating", h: r => Math.round(r.elo), tip: "Alku 1000. Voitto vahvempaa joukkuetta vastaan tai itselle vieraalla herolla nostaa enemmän." }, ...base(pl).slice(1), ...kdCols, { k: "streak", t: "Putki", p: "hm", h: r => streak(r.streak) }, { k: "best", t: "Pisin putki", p: "hl", tip: "Pisin voittoputki" }, { k: "variety", t: "Eri heroja", p: "hm" }, { k: "fav", t: "Pelatuin hero", l: 1, p: "hl", h: r => hl(r.fav) }]
+    ? [base(pm)[0], { k: "elo", t: "Rating", h: r => Math.round(r.elo), tip: "Alku 1000. Voitto vahvempaa joukkuetta vastaan tai itselle vieraalla herolla nostaa enemmän." }, ...base(pl).slice(1), ...kdCols, { k: "streak", t: "Putki", p: "hm", h: r => streak(r.streak) }, { k: "best", t: "Pisin putki", p: "hl", tip: "Pisin voittoputki" }, { k: "variety", t: "Eri heroja", p: "hm" }, { k: "fav", t: "Pelatuin hero", l: 1, p: "hl", h: r => hl(r.fav) }]
     : [...base(hl), { k: "pick", t: "Mukana", p: "hs", v: r => r.g, h: r => pct(r.g / n), tip: "Osuus otteluista, joissa hero oli mukana." }, ...kdCols, { k: "variety", t: "Eri pelaajia", p: "hl" }, { k: "fav", t: "Eniten pelannut", l: 1, p: "hm", h: r => pl(r.fav) }, { k: "last", t: "Viimeksi", p: "hm", h: r => day(r.last) }];
   const seen = new Set(Object.keys(s.heroes).map(key)), never = heroList().filter(h => !seen.has(key(h)));
   const pairs = (isP ? s.playerPairs : s.heroPairs).filter(p => p.g >= Math.max(ui.min, isP ? 3 : 2));
   return top(isP ? "Pelaajat" : "Herot", filters(true)) + `<section class="card">${table(kind, cols, rows, isP ? ["elo", -1] : ["wr", -1])}<p class="muted small more">Kapealla näytöllä osa sarakkeista on piilossa. Lisää tilastoja näet napauttamalla nimeä.</p></section>
   ${!isP && never.length ? `<p class="muted">Ei vielä pelattu näillä rajauksilla: ${never.map(esc).join(", ")}</p>` : ""}
+  ${isP ? `<section class="card" style="margin-top:16px"><h2>Mitalit</h2><div class="medals">${MEDALS.NAMES.map((m, i) => `<div>${MEDALS.svg(i, null)}<b>${m}</b><span>${i === 6 ? `${num(i * MEDALS.MEDAL)} p tai yli` : `${num(i * MEDALS.MEDAL)}–${num((i + 1) * MEDALS.MEDAL - 1)} p`}</span></div>`).join("")}</div><p class="muted small" style="margin-bottom:0">Pisteet lasketaan ratingista. Mitali nousee ja laskee ottelujen myötä, ja tähden saa 140 pisteen välein. Ensimmäisen mitalin saa ${MEDALS.MIN_GAMES} ottelun jälkeen. Pisteet näet osoittamalla tai napauttamalla mitalia.</p></section>` : ""}
   <section class="card" style="margin-top:16px"><h2>${isP ? "Parit samassa joukkueessa" : "Heroparit samassa joukkueessa"}</h2>${table(kind + "Pairs", [{ k: "name", t: "Pari", l: 1, h: r => link(r.a) + " + " + link(r.b) }, { k: "g", t: "Ottelut" }, { k: "w", t: "Voitot", p: "hs" }, { k: "wr", t: "Voitto-%", h: wrCell }], pairs, ["wr", -1])}</section>`;
 }
 
@@ -151,13 +162,13 @@ function detail(kind, name) {
   const isP = kind === "players", s = compute(filtered()), e = Object.values(s[kind]).find(x => key(x.name) === key(name));
   const back = `<p><a href="#/${isP ? "pelaajat" : "herot"}">${isP ? "Kaikki pelaajat" : "Kaikki herot"}</a></p>`;
   if (!e) return back + top(esc(name), filters()) + `<p>Ei tuloksellisia otteluita näillä rajauksilla.</p>`;
-  const link = isP ? pl : hl, other = isP ? hl : pl;
+  const link = isP ? pm : hl, other = isP ? hl : pm;
   const tiles = [[e.g, "ottelua"], [pct(e.wr), `voittoja (${e.w}–${e.l})`], ...(isP ? [[Math.round(e.elo), "rating"]] : [[pct(e.g / s.done.length), "otteluista mukana"]]), [`${e.k} / ${e.d}`, "tapot / kuolemat"], [dec(e.kd), "K/D"], [dec(e.kpg), "tappoa / ottelu"], [e.best, "pisin voittoputki"], [e.variety, isP ? "eri heroa" : "eri pelaajaa"]];
   const split = (o, f) => Object.values(o).sort((a, b) => b.g - a.g).map(x => ({ ...x, label: f(x.name) }));
   const played = new Set(Object.keys(e.other).map(key)), zero = isP ? heroList().filter(h => !played.has(key(h))) : [];
   const others = [...Object.values(e.other).sort((a, b) => a.name.localeCompare(b.name, "fi")), ...zero.map(name => ({ name, g: 0, w: 0, k: 0, d: 0 }))];
   const cond = [...split(e.maps, cap), ...split(e.colors, c => COLOR[c])];
-  return back + top(esc(e.name), filters()) + `<div class="tiles">${tiles.map(([v, t]) => `<div class="tile"><b>${v}</b><span>${t}</span></div>`).join("")}</div>
+  return back + top(isP ? `<span class="pm">${medal(e.name, "big")}${esc(e.name)}</span>` : esc(e.name), filters()) + `<div class="tiles">${tiles.map(([v, t]) => `<div class="tile"><b>${v}</b><span>${t}</span></div>`).join("")}</div>
   <div class="form" role="img" aria-label="Viimeiset ottelut: ${e.log.slice(-15).map(x => x.won ? "voitto" : "tappio").join(", ")}">${e.log.slice(-15).map(x => `<span class="${x.won ? "w" : ""}" data-tip="${day(x.m.date)}: ${x.won ? "voitto" : "tappio"}, ${esc(x.other.join(", "))}">${x.won ? "V" : "T"}</span>`).join("")}</div>
   <div class="grid">${isP ? `<section class="card wide"><h2>Rating otteluittain</h2>${eloChart(e.eloHist)}<p class="muted small" style="margin-bottom:0">Pisteisiin vaikuttavat voitto tai tappio, joukkueiden vahvuudet ja se, montako kertaa pelaaja on pelannut heroa aiemmin. Vieraalla herolla voitosta saa enemmän ja tappio maksaa vähemmän.</p></section>` : ""}
   <section class="card"><h2>${isP ? `Herot (pelattu ${e.variety}/${e.variety + zero.length})` : "Pelaajat"}</h2>${table("d1", [...small(other, isP ? "Hero" : "Pelaaja"), { k: "k", t: "Tapot" }, { k: "d", t: "Kuolemat" }], others, ["g", -1])}</section>
@@ -223,7 +234,7 @@ function teamDrafter() {
   let res = "";
   if (dr.teams) {
     const p = Math.round(winProb(dr.teams.blue, dr.teams.red) * 100);
-    const team = c => { const t = dr.teams[c]; return `<div class="card"><div class="team ${c}"><h3>${COLOR[c]}</h3>${t.map(x => { const s = pStat(x); return `<div class="slot"><span><b>${esc(x)}</b><small>${s.g ? `${s.g} ott., voitto ${pct(s.wr)}` : "uusi pelaaja"}</small></span><span class="kd muted">rating ${Math.round(s.elo)}</span></div>`; }).join("")}
+    const team = c => { const t = dr.teams[c]; return `<div class="card"><div class="team ${c}"><h3>${COLOR[c]}</h3>${t.map(x => { const s = pStat(x); return `<div class="slot">${medal(x)}<span><b>${esc(x)}</b><small>${s.g ? `${s.g} ott., voitto ${pct(s.wr)}` : "uusi pelaaja"}</small></span><span class="kd muted">rating ${Math.round(s.elo)}</span></div>`; }).join("")}
       <p class="muted small" style="margin:10px 0 0">Keskimäärin: rating ${Math.round(mean(t, s => s.elo))}, otteluita ${dec(mean(t, s => s.g), 0)}</p></div></div>`; };
     res = `<div class="vs stacked">${team("blue")}${team("red")}</div><p>Ratingin mukaan sininen voittaa ${p} % ja punainen ${100 - p} % todennäköisyydellä.</p><div class="acts"><button class="btn sec" data-tomatch>Siirrä ottelulomakkeelle</button></div>`;
   }
@@ -385,11 +396,21 @@ document.addEventListener("submit", e => {
   else if (e.target.id === "dadd") { const raw = clean(e.target.n.value), n = known(raw, Object.keys(all.players)) || raw; if (n && !dr.players.some(x => key(x) === key(n))) { dr.players.push(n); dr.teams = null; } keepScroll(); }
 });
 const tip = $("#tip");
-document.addEventListener("pointermove", e => {
-  const t = e.target.closest?.("[data-tip]"); if (!t) { tip.hidden = true; return; }
+function showTip(t, x, y) {
   tip.textContent = t.dataset.tip; tip.hidden = false;
-  tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12)) + "px"; tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 12) + "px";
+  tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, x)) + "px";
+  tip.style.top = (y - tip.offsetHeight - 12 < 8 ? y + 24 : y - tip.offsetHeight - 12) + "px";
+}
+const tipAt = t => { const r = t.getBoundingClientRect(); showTip(t, r.left, r.top); };
+document.addEventListener("pointermove", e => {
+  if (e.pointerType === "touch") return;
+  const t = e.target.closest?.("[data-tip]"); t ? showTip(t, e.clientX + 12, e.clientY) : tip.hidden = true;
 });
+// Kosketusnäytöllä napautus näyttää tiedon, ja napautus muualle piilottaa sen
+document.addEventListener("click", e => { const t = e.target.closest?.("[data-tip]"); t && !t.dataset.sort ? tipAt(t) : tip.hidden = true; });
+document.addEventListener("focusin", e => { if (e.target.matches?.(".medal:focus-visible")) tipAt(e.target); });
+document.addEventListener("focusout", () => tip.hidden = true);
+addEventListener("scroll", () => tip.hidden = true, { passive: true });
 
 /* ---------- lataus ---------- */
 let nt; function notice(t, ms) { const el = $("#notice"); el.textContent = t; el.hidden = !t; clearTimeout(nt); if (ms) nt = setTimeout(() => el.hidden = true, ms); }

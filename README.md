@@ -22,6 +22,10 @@ Sivustolta voi vain lisätä otteluita. Korjaa tai poista rivejä suoraan Sheeti
 - Jos sama pelaaja on ottelussa kahdesti, ottelu lasketaan hänelle kerran.
 - Nimien kirjainkoko yhdistetään, joten `SilverArrow` ja `Silverarrow` ovat sama hero.
 
+## Mitalit
+
+Mitali lasketaan kaikkien ottelujen ratingista: pisteet = 2000 + (rating − 1000) × 12. Tähden saa 140 ja uuden mitalin 840 pisteen välein. Mitali nousee ja laskee ottelujen myötä, ja ensimmäisen saa 5 ottelun jälkeen. Asteikko on tiedoston `medals.js` alussa.
+
 ## Tiedostot
 
 | Tiedosto | Sisältö |
@@ -29,5 +33,6 @@ Sivustolta voi vain lisätä otteluita. Korjaa tai poista rivejä suoraan Sheeti
 | `config.js` | Google Sheet -yhteyden osoite |
 | `data.json` | Excelin ottelut, käytössä ennen Sheetin kytkemistä ja yhteysvirheissä |
 | `stats.js` | Tilastolaskenta |
+| `medals.js` | Mitalien pisterajat ja kuvat |
 | `app.js`, `style.css`, `index.html` | Sivusto |
 | `apps-script/Code.gs` | Google Sheetiin liitettävä skripti |
