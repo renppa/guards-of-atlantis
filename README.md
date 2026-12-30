@@ -8,6 +8,10 @@ Ottelut, tilastot ja random drafter. Sivusto toimii GitHub Pagesissa ja lukee ot
 
 Ottelut-sivulla jokaisessa ottelussa on Muokkaa-linkki. Muutos tarvitsee saman salasanan kuin lisäys ja korvaa ottelun rivin Google Sheetissä. Jos rivi on ehtinyt muuttua, mitään ei tallenneta. Ottelun voi poistaa vain suoraan Sheetin `GameLog`-välilehdellä. Lisätyn ja muokatun rivin päivämäärässä on muistiinpano, ja Sheetin versiohistoriasta voi palauttaa aiemman tilanteen. Tallennuksia hyväksytään enintään 40 tunnissa.
 
+## Viikkohaku toisesta taulukosta
+
+Skripti voi hakea uudet ottelut toisesta samanlaisesta Google Sheetistä joka keskiviikkoaamu. Toista taulukkoa vain luetaan. Osoite kirjoitetaan Apps Scriptissä riville `LAHDE_LINKKI`, ja funktio `otaViikkohakuKayttoon` suoritetaan kerran. Osoitetta ei tallenneta tähän repoon. Jo siirrettyä ottelua ei haeta uudelleen, vaikka sitä muokattaisiin täällä. Keskeneräiset rivit ohitetaan, kunnes ne on täytetty. Haun voi lopettaa funktiolla `lopetaViikkohaku`.
+
 ## Drafterit
 
 - **Joukkueet:** täysin satunnainen jako tai tasoitettu jako. Tasoitettu vertaa kaikkia mahdollisia jakoja ja arpoo yhden lähes parhaista. Se voi huomioida ratingin, pelattujen ottelujen määrän ja sen, ketkä ovat pelanneet usein yhdessä. Uuden pelaajan rating on 1000.

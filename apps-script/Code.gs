@@ -9,11 +9,16 @@
  *
  * Skripti lukee GameLog-välilehteä, lisää rivejä sen loppuun ja muuttaa yhden ottelun rivin kerrallaan,
  * kun ottelua muokataan sivustolta. Se ei poista rivejä. Vanhan sisällön voi palauttaa versiohistoriasta.
+ *
+ * Viikkohaku: kirjoita LAHDE_LINKKI-riville toisen taulukon osoite ja suorita kerran otaViikkohakuKayttoon.
+ * Uudet ottelut kopioidaan siitä tähän taulukkoon joka keskiviikkoaamu. Toista taulukkoa vain luetaan.
  */
+const LAHDE_LINKKI = '';     // älä tallenna osoitetta julkiseen repoon
 const SHEET = 'GameLog';
 const COLS = 44;             // A..AR
 const MAX_PER_HOUR = 40;     // jarru roskalisäyksille
 const MAX_WRONG = 100;       // vääriä salasanoja tunnissa
+const MAX_IMPORT = 20;       // enintään näin monta uutta ottelua yhdessä haussa
 
 function doGet() {
   try {
@@ -64,6 +69,111 @@ function doPost(e) {
   }
 }
 
+/** Suorita tämä kerran editorista. Tekee ensimmäisen haun heti ja ajastaa seuraavat. */
+function otaViikkohakuKayttoon() {
+  if (LAHDE_LINKKI) PropertiesService.getScriptProperties().setProperty('LAHDE', LAHDE_LINKKI);
+  const r = import_();
+  lopetaViikkohaku();
+  ScriptApp.newTrigger('haeUudetOttelut').timeBased().everyWeeks(1)
+    .onWeekDay(ScriptApp.WeekDay.WEDNESDAY).atHour(6).inTimezone('Europe/Helsinki').create();
+  console.log('Viikkohaku on käytössä. ' + report_(r));
+}
+
+/** Ajastettu haku. Tämän voi myös suorittaa käsin, jos ei halua odottaa. */
+function haeUudetOttelut() {
+  const r = import_();
+  console.log(report_(r));
+  // Virheestä Google lähettää taulukon omistajalle sähköpostin. Kelvolliset ottelut on jo tallennettu.
+  if (r.bad.length) throw new Error(report_(r));
+}
+
+function lopetaViikkohaku() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'haeUudetOttelut') ScriptApp.deleteTrigger(t);
+  });
+}
+
+function report_(r) {
+  return 'Uusia otteluita lisättiin ' + r.added + '.' + (r.bad.length ? ' Lisäämättä jäi: ' + r.bad.join('; ') : '');
+}
+
+/** Kopioi toisesta taulukosta ne ottelut, joita täällä ei ole eikä ole aiemmin haettu. */
+function import_() {
+  const props = PropertiesService.getScriptProperties();
+  const link = text_(props.getProperty('LAHDE'));
+  const id = (/\/d\/([\w-]{20,})/.exec(link) || /^([\w-]{20,})$/.exec(link) || [])[1];
+  if (!id) throw new Error('Toisen taulukon osoite puuttuu tai on virheellinen');
+  const other = SpreadsheetApp.openById(id);
+  if (id === SpreadsheetApp.getActiveSpreadsheet().getId()) throw new Error('Osoite on tämän taulukon oma osoite');
+  const from = other.getSheetByName(SHEET);
+  if (!from) throw new Error('Toisessa taulukossa ei ole välilehteä ' + SHEET);
+  const head = from.getRange(1, 1, 1, COLS).getValues()[0].map(text_);
+  if (head[0] !== 'Date' || head[4] !== 'WinP1' || head[24] !== 'LoseP1') throw new Error('Toisen taulukon sarakkeet ovat muuttuneet');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const count = {};
+    const src = readSheet_(from, other.getSpreadsheetTimeZone()).map(function (m) {
+      const k = JSON.stringify([m.date, names_(m, 0), names_(m, 1)]);
+      count[k] = (count[k] || 0) + 1;
+      m.key = hash_(k + '#' + count[k]);
+      return m;
+    });
+    const seen = String(props.getProperty('HAETUT') || '').split(',').filter(String);
+    const own = read_();
+    // Ensin täsmälleen samat, sitten melkein samat. Yksi oma ottelu vastaa enintään yhtä toisen taulukon ottelua.
+    [same_, similar_].forEach(function (test) {
+      src.forEach(function (m) {
+        if (m.found) return;
+        const i = own.findIndex(function (o) { return test(m, o); });
+        if (i >= 0) { own.splice(i, 1); m.found = true; }
+      });
+    });
+
+    const fresh = src.filter(function (m) { return !m.found && seen.indexOf(m.key) < 0; });
+    if (fresh.length > MAX_IMPORT) throw new Error('Uusia rivejä olisi ' + fresh.length + '. Tarkista toinen taulukko, mitään ei lisätty.');
+    const rows = [], bad = [];
+    fresh.forEach(function (m) {
+      try { rows.push(toRow_(m)); m.found = true; } catch (e) { bad.push('rivi ' + m.row + ' (' + m.date + '): ' + e.message); }
+    });
+    if (rows.length) {
+      const sh = sheet_(), at = sh.getLastRow() + 1;
+      if (at + rows.length > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), rows.length + 20);
+      sh.getRange(at, 1, rows.length, COLS).setValues(rows);
+      rows.forEach(function (_, i) { sh.getRange(at + i, 1).setNumberFormat('d.m.yyyy').setNote('Haettu toisesta taulukosta'); });
+      SpreadsheetApp.flush();
+    }
+    src.forEach(function (m) { if (m.found && seen.indexOf(m.key) < 0) seen.push(m.key); });
+    props.setProperty('HAETUT', seen.slice(-900).join(','));
+    return { added: rows.length, bad: bad };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Ottelun pelaajat (0) tai herot (1) aakkosjärjestyksessä. */
+function names_(m, i) {
+  return m.win.concat(m.lose).map(function (p) { return p[i].toLowerCase(); }).filter(String).sort();
+}
+
+function same_(a, b) {
+  return a.date === b.date && String(names_(a, 0)) === String(names_(b, 0)) && String(names_(a, 1)) === String(names_(b, 1));
+}
+
+/** Sama ottelu, vaikka pelaajan nimi tai osa heroista olisi kirjattu eri tavalla. Uusintaottelussa herot vaihtuvat. */
+function similar_(a, b) {
+  if (a.date !== b.date) return false;
+  const x = names_(a, 1), y = names_(b, 1);
+  const common = x.filter(function (h) { return y.indexOf(h) >= 0; }).length;
+  if (x.length > 1 && common === x.length && x.length === y.length) return true;
+  return String(names_(a, 0)) === String(names_(b, 0)) && common * 2 >= Math.min(x.length, y.length);
+}
+
+function hash_(t) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, t, Utilities.Charset.UTF_8)).slice(0, 8);
+}
+
 /** Etsii muokattavan rivin. Rivin pitää olla täsmälleen sellainen kuin muokkaaja sen näki, muuten mitään ei muuteta. */
 function findRow_(before) {
   const same = read_().filter(function (x) { return sign_(x) === sign_(before); });
@@ -98,9 +208,12 @@ function sheet_() {
 }
 
 function read_() {
-  const sh = sheet_(), last = sh.getLastRow();
+  return readSheet_(sheet_(), SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone());
+}
+
+function readSheet_(sh, tz) {
+  const last = sh.getLastRow();
   if (last < 2) return [];
-  const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
   const out = [];
   sh.getRange(2, 1, last - 1, COLS).getValues().forEach(function (r, i) {
     const date = dateOut_(r[0], tz);
@@ -126,6 +239,7 @@ function num_(v) { return v === '' || v === null || isNaN(Number(v)) ? null : Nu
 
 function dateOut_(v, tz) {
   if (v instanceof Date) return Utilities.formatDate(v, tz, 'yyyy-MM-dd');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text_(v))) return text_(v);
   const m = /^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/.exec(text_(v));
   if (!m) return '';
   const y = Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]);
