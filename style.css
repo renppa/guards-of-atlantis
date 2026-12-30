@@ -142,3 +142,4 @@ td .pm{margin:-3px 0}
 @media(max-width:900px){.hgrid{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @media(max-width:560px){.hgrid{grid-template-columns:repeat(4,minmax(0,1fr));padding-right:14px}.pick .hero{max-width:140px}.hhead .hero{width:170px}}
 @media(max-width:340px){.ht{font-size:14px}}
+.packs{margin-bottom:22px}

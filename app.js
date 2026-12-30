@@ -190,8 +190,12 @@ function matchList() {
 const heroList = () => { const m = {}; for (const h of [...HEROES, ...Object.keys(all?.heroes || {})]) m[key(h)] = h; return Object.values(m).sort((a, b) => a.localeCompare(b, "fi")); };
 const rnd = n => { const a = new Uint32Array(1), lim = Math.floor(2 ** 32 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1);[a[i], a[j]] = [a[j], a[i]]; } return a; };
-const dr = Object.assign({ tab: "teams", method: "balanced", use: ["elo", "games"], players: [], teams: null, off: [], count: 6, heroes: null }, store.get("draft2", {}));
-const pool = () => heroList().filter(h => !dr.off.includes(key(h)));
+const dr = Object.assign({ tab: "teams", method: "balanced", use: ["elo", "games"], players: [], teams: null, off: [], noPacks: [], count: 6, heroes: null }, store.get("draft2", {}));
+const PACKS = [["Peruspeli", "arien xargatha brogan wasp sabina tigerclaw dodger"], ["Devoted", "whisper misa ursafar silverarrow tali"], ["Defiant", "garrus bain cutter trinkets nebkher"],
+  ["Wayward", "brynn mortimer widget takahide emmitt"], ["Renowned", "min swift wuk hanu ignatia"], ["Arcane", "rowenna mrak snorri razzle gydion"]].map(([name, h]) => ({ name, heroes: h.split(" ") }));
+// Herot, joiden lisäosa on mukana. Hero, joka ei kuulu mihinkään lisäosaan, on aina mukana.
+const packHeroes = () => { const out = new Set(PACKS.filter(p => dr.noPacks.includes(p.name)).flatMap(p => p.heroes)); return heroList().filter(h => !out.has(key(h))); };
+const pool = () => packHeroes().filter(h => !dr.off.includes(key(h)));
 const heroStat = h => { const e = all.heroes[h]; return e ? `${e.g} ott., voitto ${pct(e.wr)}` : "ei vielä pelattu"; };
 const USE = { elo: ["Rating", "yhtä vahvat joukkueet"], games: ["Pelatut ottelut", "kokeneet jaetaan tasan"], mates: ["Vaihtelevat parit", "erottaa usein yhdessä pelanneet"] };
 const pStat = n => { const p = all.players[n]; return p ? { elo: p.elo, g: p.g, wr: p.wr, mates: p.mates } : { elo: 1000, g: 0, wr: null, mates: {} }; };
@@ -246,20 +250,21 @@ function teamDrafter() {
   <div id="dres" style="margin:20px 0" aria-live="polite">${res}</div>`;
 }
 function heroDrafter() {
-  const p = pool(), list = heroList();
+  const p = pool(), list = packHeroes();
   const card = (h, i) => `<div class="pick" style="--i:${i}">${HEROART.html(key(h))}<h3>${hl(h)}</h3><div class="small muted">${heroStat(h)}</div><button class="chip" data-swap="${i}">Vaihda</button></div>`;
   const art = HEROART.fixed ? "" : HEROART.on() ? `<p class="small muted">Herokuvat ovat vain tällä laitteella. <button class="tb" data-artclear>Poista kuvat</button></p>`
     : `<p class="small muted">Haluatko herojen kuvat näkyviin? Valitse kuva, jossa ovat kaikki 32 heroa. Se tallentuu vain tälle laitteelle. <button class="tb" data-artadd>Lisää herokuvat</button></p>`;
-  return `<section class="card"><h2>Valitse herot, joista arvotaan (${p.length}/${list.length})</h2>${HEROART.on() ? `<div class="hgrid">${list.map(h => `<button class="ht" data-dhero="${esc(key(h))}" aria-pressed="${!dr.off.includes(key(h))}">${HEROART.html(key(h)) || `<i class="hero none" aria-hidden="true"></i>`}<span>${esc(h)}</span></button>`).join("")}</div>`
+  return `<section class="card"><fieldset class="packs"><legend>Mitkä lisäosat ovat mukana?</legend><div class="chips">${PACKS.map(x => `<button class="chip" data-dpack="${x.name}" aria-pressed="${!dr.noPacks.includes(x.name)}">${x.name}</button>`).join("")}</div></fieldset>
+  <h2>Valitse herot, joista arvotaan (${p.length}/${list.length})</h2>${HEROART.on() ? `<div class="hgrid">${list.map(h => `<button class="ht" data-dhero="${esc(key(h))}" aria-pressed="${!dr.off.includes(key(h))}">${HEROART.html(key(h)) || `<i class="hero none" aria-hidden="true"></i>`}<span>${esc(h)}</span></button>`).join("")}</div>`
     : `<div class="chips">${list.map(h => `<button class="chip" data-dhero="${esc(key(h))}" aria-pressed="${!dr.off.includes(key(h))}">${esc(h)}</button>`).join("")}</div>`}
   <div class="acts" style="margin-bottom:24px"><button class="btn sec" data-dall="1">Valitse kaikki</button><button class="btn sec" data-dall="0">Poista kaikki</button><button class="btn sec" data-dlast>Poista edellisen ottelun herot</button></div>
   <label for="dcount" style="font-weight:600;display:block;margin-bottom:8px">Montako heroa arvotaan?</label>
   <div class="step"><button class="btn sec" data-step="-1" aria-label="Vähemmän">−</button><input id="dcount" type="number" inputmode="numeric" min="1" max="${p.length}" value="${dr.count}"><button class="btn sec" data-step="1" aria-label="Enemmän">+</button></div>
-  <div class="acts"><button class="btn" data-draw ${p.length ? "" : "disabled"}>Arvo herot</button></div>${p.length ? "" : `<p class="muted">Valitse vähintään yksi hero.</p>`}</section>
+  <div class="acts"><button class="btn" data-draw ${p.length ? "" : "disabled"}>Arvo herot</button></div>${p.length ? "" : `<p class="muted">${list.length ? "Valitse vähintään yksi hero." : "Valitse vähintään yksi lisäosa."}</p>`}</section>
   <div id="dres" style="margin:20px 0" aria-live="polite">${dr.heroes ? `<div class="draft">${dr.heroes.map(card).join("")}</div>` : ""}</div>${art}`;
 }
 const clampDraft = () => { dr.count = Math.max(1, Math.floor(dr.count) || 1); const n = pool().length; if (n) dr.count = Math.min(n, dr.count); };
-const keepScroll = () => { const y = scrollY; clampDraft(); store.set("draft2", dr); const f = document.activeElement, sel = f?.name && f.value ? `[name="${f.name}"][value="${f.value}"]` : f?.dataset?.dplayer ? `[data-dplayer="${CSS.escape(f.dataset.dplayer)}"]` : f?.dataset?.dhero ? `[data-dhero="${CSS.escape(f.dataset.dhero)}"]` : "";
+const keepScroll = () => { const y = scrollY; clampDraft(); store.set("draft2", dr); const f = document.activeElement, sel = f?.name && f.value ? `[name="${f.name}"][value="${f.value}"]` : f?.dataset?.dplayer ? `[data-dplayer="${CSS.escape(f.dataset.dplayer)}"]` : f?.dataset?.dhero ? `[data-dhero="${CSS.escape(f.dataset.dhero)}"]` : f?.dataset?.dpack ? `[data-dpack="${f.dataset.dpack}"]` : "";
   render(false); scrollTo(0, y); if (sel) $(sel)?.focus({ preventScroll: true }); };
 function draw() {
   dr.tab === "teams" ? drawTeams() : drawHeroes(); keepScroll();
@@ -369,7 +374,8 @@ document.addEventListener("click", e => {
   else if (d.dhero) { dr.off = dr.off.includes(d.dhero) ? dr.off.filter(x => x !== d.dhero) : [...dr.off, d.dhero]; keepScroll(); }
   else if (d.dplayer) { dr.players = dr.players.includes(d.dplayer) ? dr.players.filter(x => x !== d.dplayer) : [...dr.players, d.dplayer]; dr.teams = null; keepScroll(); }
   else if ("dnone" in d) { dr.players = []; dr.teams = null; keepScroll(); }
-  else if (d.dall) { dr.off = d.dall === "1" ? [] : heroList().map(key); keepScroll(); }
+  else if (d.dpack) { dr.noPacks = dr.noPacks.includes(d.dpack) ? dr.noPacks.filter(x => x !== d.dpack) : [...dr.noPacks, d.dpack]; keepScroll(); }
+  else if (d.dall) { const v = packHeroes().map(key), rest = dr.off.filter(x => !v.includes(x)); dr.off = d.dall === "1" ? rest : [...rest, ...v]; keepScroll(); }
   else if ("dlast" in d) { const m = all.done[all.done.length - 1]; if (m) dr.off = uniq([...dr.off, ...[...m.win, ...m.lose].map(s => key(s.hero))]); keepScroll(); }
   else if ("tomatch" in d) { const f = blank(); for (const c of ["blue", "red"]) f[c] = dr.teams[c].map(x => [x, "", "", ""]); form = f; store.set("form", form); location.hash = "#/lisaa"; }
   else if (d.addp) { form[d.addp].push(["", "", "", ""]); store.set("form", form); render(false); $(`[data-f="${d.addp}.${form[d.addp].length - 1}.0"]`).focus(); }

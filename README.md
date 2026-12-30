@@ -11,7 +11,7 @@ Sivustolta voi vain lisätä otteluita. Korjaa tai poista rivejä suoraan Sheeti
 ## Drafterit
 
 - **Joukkueet:** täysin satunnainen jako tai tasoitettu jako. Tasoitettu vertaa kaikkia mahdollisia jakoja ja arpoo yhden lähes parhaista. Se voi huomioida ratingin, pelattujen ottelujen määrän ja sen, ketkä ovat pelanneet usein yhdessä. Uuden pelaajan rating on 1000.
-- **Herot:** valitse, mistä heroista arvotaan ja montako. Tulosta ei sidota pelaajiin.
+- **Herot:** valitse, mitkä lisäosat ovat mukana, mistä heroista arvotaan ja montako. Tulosta ei sidota pelaajiin.
 
 ## Miten tilastot lasketaan
 
