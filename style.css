@@ -110,12 +110,12 @@ main{padding:20px 12px 60px}h1{font-size:33px}.grid{grid-template-columns:minmax
 @media(max-width:820px){.hm{display:none}}
 @media(max-width:560px){.hs{display:none}.wr{grid-template-columns:auto}.wr i{display:none}.t-playersPairs td.l,.t-heroesPairs td.l{white-space:normal}}
 .pm{display:inline-flex;align-items:center;gap:8px}
-.medal{all:unset;flex:none;box-sizing:border-box;width:36px;cursor:help;border-radius:6px;-webkit-tap-highlight-color:transparent}.medal svg{display:block;width:100%}
-.medal:focus-visible{outline:3px solid var(--blue);outline-offset:2px}.medal.big{width:68px}h1 .pm{gap:14px}
+.medal{all:unset;flex:none;box-sizing:border-box;width:48px;cursor:help;border-radius:6px;-webkit-tap-highlight-color:transparent}.medal svg{display:block;width:100%}
+.medal:focus-visible{outline:3px solid var(--blue);outline-offset:2px}.medal.big{width:104px}h1 .pm{gap:14px}
 .medal .on{fill:#e8a317;stroke:#a96f05}.medal .off{fill:none;stroke:var(--mut);opacity:.7}
 .slot .medal+span{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere}.slot{padding:5px 0}
 td .pm{margin:-3px 0}
-@media(max-width:760px){.medal{width:32px}.slot{gap:7px}.pm{gap:6px}}
+@media(max-width:760px){.medal{width:44px}.slot{gap:7px}.pm{gap:6px}}
 @media(max-width:560px){.t-d1 table,.t-d3 table,.t-d4 table{font-size:14px}:is(.t-d1,.t-d3,.t-d4) :is(td,th button){padding-left:4px;padding-right:4px}:is(.t-d1,.t-d3,.t-d4) th button{font-size:13px}}
 .pm{vertical-align:middle}td .pm{margin:0}td:has(.pm){padding-top:6px;padding-bottom:6px}
 :is(.t-d1,.t-d2,.t-d3,.t-d4,.t-lead) table{font-size:14px}:is(.t-d1,.t-d2,.t-d3,.t-d4,.t-lead) :is(td,th button){padding-left:4px;padding-right:4px}:is(.t-d1,.t-d2,.t-d3,.t-d4,.t-lead) th button{font-size:13px}
@@ -124,9 +124,9 @@ td .pm{margin:-3px 0}
 @media(max-width:560px){:is(.t-d1,.t-d3,.t-d4) .wr{grid-template-columns:auto}.t-d1 td.l,.t-d1 td .lnk{white-space:normal}.t-d1 td .pm{max-width:120px}}
 @media(max-width:400px){:is(.t-d1,.t-lead) :is(td,th button){padding-left:2px;padding-right:2px}.t-d1 th button{font-size:12px}}
 
-@media(max-width:400px){.match{padding:14px 12px}.match .vs{gap:10px}.match .slot{gap:6px}.match .slot .kd{font-size:14px}.match .medal{width:28px}.match .slot>span>.lnk{font-size:15px}
+@media(max-width:400px){.match{padding:14px 12px}.match .vs{gap:10px}.match .slot{gap:6px}.match .slot .kd{font-size:14px}.match .medal{width:36px}.match .slot>span>.lnk{font-size:15px}
 .edit{grid-template-columns:minmax(0,1fr) minmax(0,1.04fr) 38px 38px 26px}.edit input{padding:6px 5px;font-size:16px}.x{width:26px}.edit.hd{font-size:12px}#mform{padding:16px 12px}.edit input::-webkit-calendar-picker-indicator{display:none!important}}
-@media(max-width:340px){.edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px 32px 20px;gap:3px}.x{width:20px}.edit input{padding:6px 3px}nav a{padding:10px 4px;font-size:13px}.card{padding:14px 10px}.scroll{margin:0 -10px;padding:0 10px}.t-players :is(td,th button){padding-left:3px;padding-right:3px}:is(.t-d1,.t-d2,.t-d3,.t-d4,.t-lead) :is(td,th button){font-size:12px;padding-left:1px;padding-right:1px}.match .medal{width:24px}.match .slot>span>.lnk{font-size:14px}.match .slot small,.match .slot .kd{font-size:12px}}
+@media(max-width:340px){.edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px 32px 20px;gap:3px}.x{width:20px}.edit input{padding:6px 3px}nav a{padding:10px 4px;font-size:13px}.card{padding:14px 10px}.scroll{margin:0 -10px;padding:0 10px}.t-players :is(td,th button){padding-left:3px;padding-right:3px}:is(.t-d1,.t-d2,.t-d3,.t-d4,.t-lead) :is(td,th button){font-size:12px;padding-left:1px;padding-right:1px}.match .medal{width:28px}.match .slot>span>.lnk{font-size:14px}.match .slot small,.match .slot .kd{font-size:12px}}
 
 /* herokuvat */
 .hero{display:block;aspect-ratio:183.5/238;background:var(--heroes) no-repeat;background-size:581.47% auto;clip-path:polygon(22.4% 0,100% 0,77.6% 100%,0 100%)}
@@ -143,3 +143,5 @@ td .pm{margin:-3px 0}
 @media(max-width:560px){.hgrid{grid-template-columns:repeat(4,minmax(0,1fr));padding-right:14px}.pick .hero{max-width:140px}.hhead .hero{width:170px}}
 @media(max-width:340px){.ht{font-size:14px}}
 .packs{margin-bottom:22px}
+@media(max-width:374px){.match .medal{width:30px}.match .slot{gap:5px}.match .slot small{font-size:12.5px}}
+@media(max-width:340px){.medal{width:36px}.match .medal{width:26px}}

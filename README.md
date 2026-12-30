@@ -35,6 +35,7 @@ Mitali lasketaan kaikkien ottelujen ratingista: pisteet = 2000 + (rating − 100
 | `herot.webp` | Herojen koontikuva, käytössä julkaisijan luvalla. Kuvien oikeudet kuuluvat pelin julkaisijalle |
 | `data.json` | Excelin ottelut, käytössä ennen Sheetin kytkemistä ja yhteysvirheissä |
 | `stats.js` | Tilastolaskenta |
-| `medals.js` | Mitalien pisterajat ja kuvat |
+| `medals.js` | Mitalien pisterajat |
+| `mitalit/` | Dota 2 -mitalien kuvat, käytössä luvalla. Oikeudet kuuluvat Valvelle |
 | `app.js`, `style.css`, `index.html` | Sivusto |
 | `apps-script/Code.gs` | Google Sheetiin liitettävä skripti |
