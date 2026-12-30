@@ -24,7 +24,7 @@ Sivustolta voi vain lisätä otteluita. Korjaa tai poista rivejä suoraan Sheeti
 
 ## Mitalit
 
-Mitali lasketaan kaikkien ottelujen ratingista: mitalit alkavat ratingeista 700 (Herald, myös tätä pienemmät), 880 (Guardian), 950 (Crusader), 985 (Archon), 1015 (Legend), 1060 (Ancient) ja 1150 (Divine). Jokainen mitali on 840 pistettä ja jokainen tähti 140 pistettä. Mitali nousee ja laskee ottelujen myötä, ja ensimmäisen saa heti ensimmäisestä ottelusta. Asteikko on tiedoston `medals.js` alussa.
+Mitali lasketaan kaikkien ottelujen ratingista: mitalit alkavat ratingeista 700 (Herald, myös tätä pienemmät), 880 (Guardian), 950 (Crusader), 985 (Archon), 1015 (Legend), 1060 (Ancient) ja 1150 (Divine). Jokainen mitali on 840 MMR ja jokainen tähti 140 MMR. Mitali nousee ja laskee ottelujen myötä, ja ensimmäisen saa heti ensimmäisestä ottelusta. Asteikko on tiedoston `medals.js` alussa.
 
 ## Tiedostot
 
@@ -35,7 +35,7 @@ Mitali lasketaan kaikkien ottelujen ratingista: mitalit alkavat ratingeista 700 
 | `herot.webp` | Herojen koontikuva, käytössä julkaisijan luvalla. Kuvien oikeudet kuuluvat pelin julkaisijalle |
 | `data.json` | Excelin ottelut, käytössä ennen Sheetin kytkemistä ja yhteysvirheissä |
 | `stats.js` | Tilastolaskenta |
-| `medals.js` | Mitalien pisterajat |
+| `medals.js` | Mitalien MMR-rajat |
 | `mitalit/` | Dota 2 -mitalien kuvat, käytössä luvalla. Oikeudet kuuluvat Valvelle |
 | `app.js`, `style.css`, `index.html` | Sivusto |
 | `apps-script/Code.gs` | Google Sheetiin liitettävä skripti |

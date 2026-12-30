@@ -30,7 +30,7 @@ const num = n => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
 function medal(n, cls = "") {
   const p = all.players[n], g = p ? p.g : 0;
   if (g < MEDALS.MIN_GAMES) { const t = "Mitalin saa ensimmäisestä ottelusta"; return `<button type="button" class="medal ${cls}" data-tip="${t}" aria-label="${t}">${MEDALS.svg(null, 0)}</button>`; }
-  const k = MEDALS.rank(p.elo), t = `${k.name}: ${num(k.p)} p${k.next ? `. Seuraava ${k.next}: ${num(k.nextP)} p` : ""}`;
+  const k = MEDALS.rank(p.elo), t = `${k.name}: ${num(k.p)} MMR${k.next ? `. Seuraava ${k.next}: ${num(k.nextP)} MMR` : ""}`;
   return `<button type="button" class="medal ${cls}" data-tip="${t}" aria-label="${t}">${MEDALS.svg(k.tier, k.stars)}</button>`;
 }
 const pm = n => `<span class="pm">${medal(n)}${pl(n)}</span>`;
@@ -170,7 +170,7 @@ function detail(kind, name) {
   const cond = [...split(e.maps, cap), ...split(e.colors, c => COLOR[c])];
   return back + top(isP ? `<span class="pm">${medal(e.name, "big")}${esc(e.name)}</span>` : heroHead(e.name), filters(), !isP) + `<div class="tiles">${tiles.map(([v, t]) => `<div class="tile"><b>${v}</b><span>${t}</span></div>`).join("")}</div>
   <div class="form" role="img" aria-label="Viimeiset ottelut: ${e.log.slice(-15).map(x => x.won ? "voitto" : "tappio").join(", ")}">${e.log.slice(-15).map(x => `<span class="${x.won ? "w" : ""}" data-tip="${day(x.m.date)}: ${x.won ? "voitto" : "tappio"}, ${esc(x.other.join(", "))}">${x.won ? "V" : "T"}</span>`).join("")}</div>
-  <div class="grid">${isP ? `<section class="card wide"><h2>Rating otteluittain</h2>${eloChart(e.eloHist)}<p class="muted small" style="margin-bottom:0">Pisteisiin vaikuttavat voitto tai tappio, joukkueiden vahvuudet ja se, montako kertaa pelaaja on pelannut heroa aiemmin. Vieraalla herolla voitosta saa enemmän ja tappio maksaa vähemmän.</p></section>` : ""}
+  <div class="grid">${isP ? `<section class="card wide"><h2>Rating otteluittain</h2>${eloChart(e.eloHist)}<p class="muted small" style="margin-bottom:0">Ratingiin vaikuttavat voitto tai tappio, joukkueiden vahvuudet ja se, montako kertaa pelaaja on pelannut heroa aiemmin. Vieraalla herolla voitosta saa enemmän ja tappio maksaa vähemmän.</p></section>` : ""}
   <section class="card"><h2>${isP ? `Herot (pelattu ${e.variety}/${e.variety + zero.length})` : "Pelaajat"}</h2>${table("d1", [...small(other, isP ? "Hero" : "Pelaaja"), { k: "k", t: "Tapot" }, { k: "d", t: "Kuolemat" }], others, ["g", -1])}</section>
   <section class="card"><h2>Kartat ja puolet</h2>${table("d2", [{ k: "label", t: "", l: 1 }, ...small(link).slice(1)], cond, ["g", -1])}</section>
   <section class="card"><h2>Samassa joukkueessa</h2>${table("d3", small(link, isP ? "Pelaaja" : "Hero"), Object.values(e.mates), ["g", -1])}</section>
