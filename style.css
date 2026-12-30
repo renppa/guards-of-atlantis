@@ -127,3 +127,18 @@ td .pm{margin:-3px 0}
 @media(max-width:400px){.match{padding:14px 12px}.match .vs{gap:10px}.match .slot{gap:6px}.match .slot .kd{font-size:14px}.match .medal{width:28px}.match .slot>span>.lnk{font-size:15px}
 .edit{grid-template-columns:minmax(0,1fr) minmax(0,1.04fr) 38px 38px 26px}.edit input{padding:6px 5px;font-size:16px}.x{width:26px}.edit.hd{font-size:12px}#mform{padding:16px 12px}.edit input::-webkit-calendar-picker-indicator{display:none!important}}
 @media(max-width:340px){.edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px 32px 20px;gap:3px}.x{width:20px}.edit input{padding:6px 3px}nav a{padding:10px 4px;font-size:13px}.card{padding:14px 10px}.scroll{margin:0 -10px;padding:0 10px}.t-players :is(td,th button){padding-left:3px;padding-right:3px}:is(.t-d1,.t-d2,.t-d3,.t-d4,.t-lead) :is(td,th button){font-size:12px;padding-left:1px;padding-right:1px}.match .medal{width:24px}.match .slot>span>.lnk{font-size:14px}.match .slot small,.match .slot .kd{font-size:12px}}
+
+/* herokuvat */
+.hero{display:block;aspect-ratio:183.5/238;background:var(--heroes) no-repeat;background-size:581.47% auto;clip-path:polygon(22.4% 0,100% 0,77.6% 100%,0 100%)}
+.hero.none{background:var(--soft)}
+.pick .hero{width:100%;max-width:150px;margin:0 auto 10px}
+.hhead .hero{width:190px;margin:14px 0 0 -2px}
+.hgrid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:14px 0;padding-right:16px}
+.ht{all:unset;box-sizing:border-box;cursor:pointer;min-width:0;text-align:center;font:700 17px/1.1 var(--head);-webkit-tap-highlight-color:transparent}
+.ht .hero{width:124%;margin-right:-24%}.ht span{display:block;padding-top:5px;white-space:nowrap}
+.ht:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
+.ht[aria-pressed=false]{color:var(--mut)}.ht[aria-pressed=false] .hero{filter:grayscale(1);opacity:.3}.ht[aria-pressed=false] span{text-decoration:line-through}
+.tb{all:unset;cursor:pointer;text-decoration:underline;color:var(--ink);font-weight:500;padding:6px 0}.tb:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(max-width:900px){.hgrid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:560px){.hgrid{grid-template-columns:repeat(4,minmax(0,1fr));padding-right:14px}.pick .hero{max-width:140px}.hhead .hero{width:170px}}
+@media(max-width:340px){.ht{font-size:14px}}

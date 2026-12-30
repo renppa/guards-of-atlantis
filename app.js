@@ -113,7 +113,8 @@ function filters(min) {
   return `<div class="filters">${sel("year", "Vuosi", uniq(matches.map(m => m.date.slice(0, 4))).reverse().map(y => [y, y]))}${sel("map", "Kartta", uniq(matches.map(m => m.map)).map(x => [x, cap(x)]))}${sel("size", "Joukkuekoko", uniq(matches.map(m => Math.max(m.win.length, m.lose.length))).map(n => [n, `${n} vs ${n}`]))}
   ${min ? `<label>Otteluita vähintään<select data-min>${[1, 3, 5, 10].map(n => `<option ${n === ui.min ? "selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}</div>`;
 }
-const top = (t, f) => `<div class="top"><h1>${t}</h1>${f || ""}</div>`;
+const top = (t, f, raw) => `<div class="top">${raw ? t : `<h1>${t}</h1>`}${f || ""}</div>`;
+const heroHead = n => `<div class="hhead"><h1>${esc(n)}</h1>${HEROART.html(key(n))}</div>`;
 
 /* ---------- sivut ---------- */
 function home() {
@@ -160,14 +161,14 @@ function listPage(kind) {
 function detail(kind, name) {
   const isP = kind === "players", s = compute(filtered()), e = Object.values(s[kind]).find(x => key(x.name) === key(name));
   const back = `<p><a href="#/${isP ? "pelaajat" : "herot"}">${isP ? "Kaikki pelaajat" : "Kaikki herot"}</a></p>`;
-  if (!e) return back + top(esc(name), filters()) + `<p>Ei tuloksellisia otteluita näillä rajauksilla.</p>`;
+  if (!e) return back + top(isP ? esc(name) : heroHead(name), filters(), !isP) + `<p>Ei tuloksellisia otteluita näillä rajauksilla.</p>`;
   const link = isP ? pm : hl, other = isP ? hl : pm;
   const tiles = [[e.g, "ottelua"], [pct(e.wr), `voittoja (${e.w}–${e.l})`], ...(isP ? [[Math.round(e.elo), "rating"]] : [[pct(e.g / s.done.length), "otteluista mukana"]]), [`${e.k} / ${e.d}`, "tapot / kuolemat"], [dec(e.kd), "K/D"], [dec(e.kpg), "tappoa / ottelu"], [e.best, "pisin voittoputki"], [e.variety, isP ? "eri heroa" : "eri pelaajaa"]];
   const split = (o, f) => Object.values(o).sort((a, b) => b.g - a.g).map(x => ({ ...x, label: f(x.name) }));
   const played = new Set(Object.keys(e.other).map(key)), zero = isP ? heroList().filter(h => !played.has(key(h))) : [];
   const others = [...Object.values(e.other).sort((a, b) => a.name.localeCompare(b.name, "fi")), ...zero.map(name => ({ name, g: 0, w: 0, k: 0, d: 0 }))];
   const cond = [...split(e.maps, cap), ...split(e.colors, c => COLOR[c])];
-  return back + top(isP ? `<span class="pm">${medal(e.name, "big")}${esc(e.name)}</span>` : esc(e.name), filters()) + `<div class="tiles">${tiles.map(([v, t]) => `<div class="tile"><b>${v}</b><span>${t}</span></div>`).join("")}</div>
+  return back + top(isP ? `<span class="pm">${medal(e.name, "big")}${esc(e.name)}</span>` : heroHead(e.name), filters(), !isP) + `<div class="tiles">${tiles.map(([v, t]) => `<div class="tile"><b>${v}</b><span>${t}</span></div>`).join("")}</div>
   <div class="form" role="img" aria-label="Viimeiset ottelut: ${e.log.slice(-15).map(x => x.won ? "voitto" : "tappio").join(", ")}">${e.log.slice(-15).map(x => `<span class="${x.won ? "w" : ""}" data-tip="${day(x.m.date)}: ${x.won ? "voitto" : "tappio"}, ${esc(x.other.join(", "))}">${x.won ? "V" : "T"}</span>`).join("")}</div>
   <div class="grid">${isP ? `<section class="card wide"><h2>Rating otteluittain</h2>${eloChart(e.eloHist)}<p class="muted small" style="margin-bottom:0">Pisteisiin vaikuttavat voitto tai tappio, joukkueiden vahvuudet ja se, montako kertaa pelaaja on pelannut heroa aiemmin. Vieraalla herolla voitosta saa enemmän ja tappio maksaa vähemmän.</p></section>` : ""}
   <section class="card"><h2>${isP ? `Herot (pelattu ${e.variety}/${e.variety + zero.length})` : "Pelaajat"}</h2>${table("d1", [...small(other, isP ? "Hero" : "Pelaaja"), { k: "k", t: "Tapot" }, { k: "d", t: "Kuolemat" }], others, ["g", -1])}</section>
@@ -246,13 +247,16 @@ function teamDrafter() {
 }
 function heroDrafter() {
   const p = pool(), list = heroList();
-  const card = (h, i) => `<div class="pick" style="--i:${i}"><h3>${hl(h)}</h3><div class="small muted">${heroStat(h)}</div><button class="chip" data-swap="${i}">Vaihda</button></div>`;
-  return `<section class="card"><h2>Valitse herot, joista arvotaan (${p.length}/${list.length})</h2><div class="chips">${list.map(h => `<button class="chip" data-dhero="${esc(key(h))}" aria-pressed="${!dr.off.includes(key(h))}">${esc(h)}</button>`).join("")}</div>
+  const card = (h, i) => `<div class="pick" style="--i:${i}">${HEROART.html(key(h))}<h3>${hl(h)}</h3><div class="small muted">${heroStat(h)}</div><button class="chip" data-swap="${i}">Vaihda</button></div>`;
+  const art = HEROART.fixed ? "" : HEROART.on() ? `<p class="small muted">Herokuvat ovat vain tällä laitteella. <button class="tb" data-artclear>Poista kuvat</button></p>`
+    : `<p class="small muted">Haluatko herojen kuvat näkyviin? Valitse kuva, jossa ovat kaikki 32 heroa. Se tallentuu vain tälle laitteelle. <button class="tb" data-artadd>Lisää herokuvat</button></p>`;
+  return `<section class="card"><h2>Valitse herot, joista arvotaan (${p.length}/${list.length})</h2>${HEROART.on() ? `<div class="hgrid">${list.map(h => `<button class="ht" data-dhero="${esc(key(h))}" aria-pressed="${!dr.off.includes(key(h))}">${HEROART.html(key(h)) || `<i class="hero none" aria-hidden="true"></i>`}<span>${esc(h)}</span></button>`).join("")}</div>`
+    : `<div class="chips">${list.map(h => `<button class="chip" data-dhero="${esc(key(h))}" aria-pressed="${!dr.off.includes(key(h))}">${esc(h)}</button>`).join("")}</div>`}
   <div class="acts" style="margin-bottom:24px"><button class="btn sec" data-dall="1">Valitse kaikki</button><button class="btn sec" data-dall="0">Poista kaikki</button><button class="btn sec" data-dlast>Poista edellisen ottelun herot</button></div>
   <label for="dcount" style="font-weight:600;display:block;margin-bottom:8px">Montako heroa arvotaan?</label>
   <div class="step"><button class="btn sec" data-step="-1" aria-label="Vähemmän">−</button><input id="dcount" type="number" inputmode="numeric" min="1" max="${p.length}" value="${dr.count}"><button class="btn sec" data-step="1" aria-label="Enemmän">+</button></div>
   <div class="acts"><button class="btn" data-draw ${p.length ? "" : "disabled"}>Arvo herot</button></div>${p.length ? "" : `<p class="muted">Valitse vähintään yksi hero.</p>`}</section>
-  <div id="dres" style="margin:20px 0" aria-live="polite">${dr.heroes ? `<div class="draft">${dr.heroes.map(card).join("")}</div>` : ""}</div>`;
+  <div id="dres" style="margin:20px 0" aria-live="polite">${dr.heroes ? `<div class="draft">${dr.heroes.map(card).join("")}</div>` : ""}</div>${art}`;
 }
 const clampDraft = () => { dr.count = Math.max(1, Math.floor(dr.count) || 1); const n = pool().length; if (n) dr.count = Math.min(n, dr.count); };
 const keepScroll = () => { const y = scrollY; clampDraft(); store.set("draft2", dr); const f = document.activeElement, sel = f?.name && f.value ? `[name="${f.name}"][value="${f.value}"]` : f?.dataset?.dplayer ? `[data-dplayer="${CSS.escape(f.dataset.dplayer)}"]` : f?.dataset?.dhero ? `[data-dhero="${CSS.escape(f.dataset.dhero)}"]` : "";
@@ -372,6 +376,8 @@ document.addEventListener("click", e => {
   else if (d.del) { const [c, i] = d.del.split("."); form[c].splice(+i, 1); store.set("form", form); render(false); }
   else if ("clear" in d) { form = blank(); store.set("form", null); showMsg(""); render(false); }
   else if ("copy" in d) copyRow();
+  else if ("artadd" in d) pickArt();
+  else if ("artclear" in d) HEROART.clear().then(() => { keepScroll(); notice("Herokuvat poistettu tältä laitteelta.", 4000); });
 });
 document.addEventListener("input", e => {
   const t = e.target;
@@ -411,6 +417,18 @@ document.addEventListener("focusin", e => { if (e.target.matches?.(".medal:focus
 document.addEventListener("focusout", () => tip.hidden = true);
 addEventListener("scroll", () => tip.hidden = true, { passive: true });
 
+/* ---------- herokuvat ---------- */
+function pickArt() {
+  const f = document.createElement("input"); f.type = "file"; f.accept = "image/*";
+  f.onchange = async () => {
+    if (!f.files[0]) return;
+    try { const saved = await HEROART.add(f.files[0]); keepScroll(); notice(saved ? "Herokuvat lisätty tälle laitteelle." : "Herokuvat näkyvät, mutta selain ei voinut tallentaa niitä. Lisää ne ensi kerralla uudelleen.", 6000); }
+    catch (e) { notice(e.message, 8000); }
+    scrollTo({ top: 0 });
+  };
+  f.click();
+}
+
 /* ---------- lataus ---------- */
 let nt; function notice(t, ms) { const el = $("#notice"); el.textContent = t; el.hidden = !t; clearTimeout(nt); if (ms) nt = setTimeout(() => el.hidden = true, ms); }
 function use(raw) {
@@ -420,6 +438,7 @@ function use(raw) {
   dl("#dl-players", Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])); dl("#dl-heroes", heroList()); dl("#dl-maps", uniq(matches.map(m => m.map)));
 }
 (async () => {
+  await HEROART.load();
   const file = async () => (await (await fetch("data.json")).json()).matches;
   try {
     if (API) {

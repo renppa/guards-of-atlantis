@@ -31,6 +31,7 @@ Mitali lasketaan kaikkien ottelujen ratingista: pisteet = 2000 + (rating − 100
 | Tiedosto | Sisältö |
 |---|---|
 | `config.js` | Google Sheet -yhteyden osoite |
+| `heroart.js` | Herokuvien poiminta koontikuvasta, jonka käyttäjä lisää omalle laitteelleen. Kuvat eivät ole repossa |
 | `data.json` | Excelin ottelut, käytössä ennen Sheetin kytkemistä ja yhteysvirheissä |
 | `stats.js` | Tilastolaskenta |
 | `medals.js` | Mitalien pisterajat ja kuvat |
