@@ -17,8 +17,15 @@ Sivustolta voi vain lisätä otteluita. Korjaa tai poista rivejä suoraan Sheeti
 
 - Ottelut, joista puuttuu voittaja, näkyvät listassa mutta eivät ole mukana tilastoissa.
 - Tapot ja kuolemat per ottelu lasketaan vain otteluista, joihin ne on kirjattu.
-- Rating on Elo: kaikki aloittavat luvusta 1000, joukkueen vahvuus on pelaajien keskiarvo ja K = 32.
-- Vieras hero antaa ratingiin tasoituksen: 100 pistettä, kun pelaaja pelaa heroa ensimmäistä kertaa, 60 toisella ja 30 kolmannella kerralla. Vastustajien tasoitukset vaikuttavat toiseen suuntaan. Arvot ovat tiedostossa `stats.js` kohdassa `HERO_HANDICAP`.
+- Rating on Elo, jossa kaikki aloittavat luvusta 1000. Muutos riippuu siitä, kuinka yllättävä tulos oli. Voitto-odotukseen vaikuttavat:
+  - joukkueiden pelaajien keskimääräinen rating
+  - herojen aiempi voittoprosentti (pieni paino)
+  - joukkuekaverien aiempi menestys yhdessä (pieni paino)
+  - heron tuttuus: tasoitus on 60, 35 ja 15, kun pelaaja pelaa heroa 1., 2. ja 3. kertaa
+- Ottelun painoarvo on 28, mutta viidessä ensimmäisessä kalibrointiottelussa 48.
+- Omat tapot ja kuolemat verrattuna omaan joukkueeseen siirtävät enintään 6 ratingpistettä ottelussa. Jos niitä ei ole kirjattu, ne eivät vaikuta.
+- Kartta, joukkueen väri, voittotapa ja joukkueiden tappoero eivät vaikuta. Muut paitsi voittotapa testattiin, eivätkä ne parantaneet ennustetta aiemmilla otteluilla.
+- Arvot ovat tiedostossa `stats.js` kohdassa `RATING`.
 - Jos sama pelaaja on ottelussa kahdesti, ottelu lasketaan hänelle kerran.
 - Nimien kirjainkoko yhdistetään, joten `SilverArrow` ja `Silverarrow` ovat sama hero.
 

@@ -83,26 +83,41 @@
     return all;
   }
 
-  // Elo: kaikki aloittavat 1000:sta, joukkueen vahvuus = pelaajien keskiarvo, K = 32.
-  // Vieras hero on tasoitus: pelaajan odotettu voitto lasketaan kuin joukkue olisi näin monta
-  // pistettä heikompi. Vastustajien tasoitukset vaikuttavat toiseen suuntaan, joten pisteet eivät paisu.
-  const HERO_HANDICAP = [100, 60, 30];
+  /* Rating: kaikki aloittavat 1000:sta. Voitto-odotus lasketaan vain ennen ottelua pelatuista otteluista.
+     Arvot on valittu testaamalla, millä ne ennustavat aiempien otteluiden tulokset parhaiten. */
+  const RATING = {
+    K: 28, K_NEW: 48, NEW: 5,      // ottelun painoarvo, kalibrointiotteluiden painoarvo ja määrä
+    UNFAMILIAR: [60, 35, 15],      // tasoitus, kun pelaaja pelaa heroa 1., 2. tai 3. kertaa
+    HERO: .25, HERO_PRIOR: 10,     // heron aiempi menestys ja montako kuviteltua tasapeliä sitä vaimentaa
+    PAIR: .25, PAIR_PRIOR: 8,      // joukkuekaverien aiempi menestys yhdessä
+    KD: 2, KD_MAX: 3               // omat tapot ja kuolemat verrattuna omaan joukkueeseen
+  };
   function elo(matches, players) {
-    const R = {}, hist = {}, mean = a => a.reduce((t, x) => t + x, 0) / a.length;
+    const R = {}, N = {}, hist = {}, heroes = {}, pairs = {}, c = RATING;
+    const mean = a => a.length ? a.reduce((t, x) => t + x, 0) / a.length : 0;
+    // Voittoprosentti rating-eroksi. Vähän pelatun arvo jää lähelle nollaa.
+    const strength = (e, prior) => { const p = ((e?.w || 0) + prior / 2) / ((e?.g || 0) + prior); return 400 * Math.log10(p / (1 - p)); };
+    const add = (o, k, w) => { const e = o[k] ??= { g: 0, w: 0 }; e.g++; e.w += w; };
+    const pairKeys = names => names.flatMap((a, i) => names.slice(i + 1).map(b => [a, b].sort().join("|")));
     for (const m of matches) {
       if (!m.winner) continue;
+      const known = [...m.win, ...m.lose].every(s => s.k !== null && s.d !== null);
       const team = side => {
-        const names = [...new Set(side.map(s => s.player).filter(Boolean))];
-        return { names, avg: mean(names.map(n => R[n] ?? 1000)), hc: names.map(n => mean(side.filter(s => s.player === n).map(s => s.hero ? HERO_HANDICAP[s.prior] || 0 : 0))) };
+        const names = [...new Set(side.map(s => s.player).filter(Boolean))], own = n => side.filter(s => s.player === n);
+        const hc = names.map(n => mean(own(n).map(s => s.hero ? c.UNFAMILIAR[s.prior] || 0 : 0)));
+        const kd = names.map(n => known ? mean(own(n).map(s => s.k - s.d)) : 0);
+        const bonus = c.HERO * mean(side.map(s => s.hero ? strength(heroes[s.hero], c.HERO_PRIOR) : 0)) + c.PAIR * mean(pairKeys(names).map(k => strength(pairs[k], c.PAIR_PRIOR)));
+        return { side, names, hc, kd: kd.map(x => x - mean(kd)), bonus, power: mean(names.map(n => R[n] ?? 1000)) + bonus };
       };
       const W = team(m.win), L = team(m.lose);
       if (!W.names.length || !L.names.length) continue;
       const next = [];
       for (const [me, foe, won] of [[W, L, 1], [L, W, 0]]) me.names.forEach((n, i) => {
-        const expected = 1 / (1 + 10 ** (((foe.avg - mean(foe.hc)) - (me.avg - me.hc[i])) / 400));
-        next.push([n, 32 * (won - expected)]);
+        const expected = 1 / (1 + 10 ** (((foe.power - mean(foe.hc)) - (me.power - me.hc[i])) / 400));
+        next.push([n, ((N[n] || 0) < c.NEW ? c.K_NEW : c.K) * (won - expected) + c.KD * Math.max(-c.KD_MAX, Math.min(c.KD_MAX, me.kd[i]))]);
       });
-      for (const [n, d] of next) { R[n] = (R[n] ?? 1000) + d; (hist[n] ??= []).push({ date: m.date, r: R[n], d }); }
+      for (const [n, d] of next) { R[n] = (R[n] ?? 1000) + d; N[n] = (N[n] || 0) + 1; (hist[n] ??= []).push({ date: m.date, r: R[n], d }); }
+      for (const [t, w] of [[W, 1], [L, 0]]) { t.side.forEach(s => s.hero && add(heroes, s.hero, w)); pairKeys(t.names).forEach(k => add(pairs, k, w)); }
     }
     for (const n in players) { players[n].elo = R[n] ?? 1000; players[n].eloHist = hist[n] || []; }
   }
