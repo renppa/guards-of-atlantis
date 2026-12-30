@@ -8,6 +8,10 @@ Ottelut, tilastot ja random drafter. Sivusto toimii GitHub Pagesissa ja lukee ot
 
 Sivustolta voi vain lisätä otteluita. Korjaa tai poista rivejä suoraan Sheetin `GameLog`-välilehdellä. Sivustolta lisätyn rivin päivämäärässä on muistiinpano "Lisätty sivustolta". Sheetin versiohistoriasta voi palauttaa aiemman tilanteen. Lisäyksiä hyväksytään enintään 40 tunnissa.
 
+## Toinen taulukko
+
+Sivusto voi näyttää myös toisen Google Sheetin ottelut. Lisää Apps Scriptin projektin asetuksissa skriptin ominaisuus `LAHDE`, jonka arvo on taulukon linkki. Taulukkoa vain luetaan, ja siihen lisätyt ja korjatut rivit päivittyvät sivustolle, kun sivu avataan. Sama ottelu näytetään vain kerran. Jos ottelu on molemmissa taulukoissa, poista se molemmista.
+
 ## Drafterit
 
 - **Joukkueet:** täysin satunnainen jako tai tasoitettu jako. Tasoitettu vertaa kaikkia mahdollisia jakoja ja arpoo yhden lähes parhaista. Se voi huomioida ratingin, pelattujen ottelujen määrän ja sen, ketkä ovat pelanneet usein yhdessä. Uuden pelaajan rating on 1000.
