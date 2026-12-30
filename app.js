@@ -443,7 +443,7 @@ function use(raw) {
   try {
     if (API) {
       const cached = store.get("cache", null); if (cached) { use(cached); render(false); }
-      try { const j = await (await fetch(API)).json(); if (!j.ok) throw new Error(j.error); store.set("cache", j.matches); use(j.matches); if (j.source === "error") notice("Jaettua taulukkoa ei saatu luettua, joten osa otteluista voi puuttua."); const ch = setLocked(j.locked); if (cached && !ch && ["lisaa", "drafter"].includes(route()[0])) return; }
+      try { const j = await (await fetch(API)).json(); if (!j.ok) throw new Error(j.error); store.set("cache", j.matches); use(j.matches); const ch = setLocked(j.locked); if (cached && !ch && ["lisaa", "drafter"].includes(route()[0])) return; }
       catch (e) { console.error(e); if (!cached) use(await file()); notice("Google Sheetiin ei saatu yhteyttä. Näytetään aiemmin tallennetut ottelut."); }
     } else use(await file());
     render(false);

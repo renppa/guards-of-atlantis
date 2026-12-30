@@ -7,9 +7,6 @@
  * Yhteinen salasana: Projektin asetukset > Skriptin ominaisuudet > lisää ominaisuus SALASANA.
  * Jos ominaisuutta ei ole, otteluita voi lisätä ilman salasanaa.
  *
- * Toinen taulukko: lisää ominaisuus LAHDE, jonka arvo on toisen taulukon linkki. Sivusto näyttää silloin
- * myös sen GameLog-välilehden ottelut. Toista taulukkoa vain luetaan, eikä linkki näy sivustolla.
- *
  * Skripti osaa vain lukea GameLog-välilehden ja lisätä uusia rivejä sen loppuun.
  * Se ei muuta eikä poista olemassa olevia rivejä.
  */
@@ -20,7 +17,7 @@ const MAX_WRONG = 100;       // vääriä salasanoja tunnissa
 
 function doGet() {
   try {
-    return json_({ ok: true, locked: !!password_(), matches: read_(), source: source_ });
+    return json_({ ok: true, locked: !!password_(), matches: read_() });
   } catch (e) {
     return json_({ ok: false, error: String(e.message || e) });
   }
@@ -47,7 +44,7 @@ function doPost(e) {
     const at = sh.getLastRow() + 1;
     if (at > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 20);
     sh.getRange(at, 1, 1, COLS).setValues([row]);
-    sh.getRange(at, 1).setNumberFormat('d.m.yyyy').setNote(NOTE);
+    sh.getRange(at, 1).setNumberFormat('d.m.yyyy').setNote('Lisätty sivustolta');
     SpreadsheetApp.flush();
 
     cache.put(id, '1', 21600);
@@ -82,71 +79,20 @@ function sheet_() {
   return sh;
 }
 
-let source_ = 'none';         // none = ei toista taulukkoa, ok = luettu, error = lukeminen ei onnistunut
-const NOTE = 'Lisätty sivustolta';
-
 function read_() {
-  const own = rows_(SpreadsheetApp.getActiveSpreadsheet(), true);
-  const link = String(PropertiesService.getScriptProperties().getProperty('LAHDE') || '').trim();
-  if (!link) return own.map(function (m) { delete m.site; return m; });
-  let shared = [];
-  try {
-    const id = (/\/d\/([\w-]{20,})/.exec(link) || [])[1] || link;
-    shared = rows_(SpreadsheetApp.openById(id), false);
-    source_ = 'ok';
-  } catch (e) {
-    console.error(e);
-    source_ = 'error';
-  }
-  return merge_(shared, own);
-}
-
-function rows_(book, notes) {
-  const sh = book.getSheetByName(SHEET);
-  if (!sh) throw new Error('Välilehteä ' + SHEET + ' ei löydy');
-  const last = sh.getLastRow();
+  const sh = sheet_(), last = sh.getLastRow();
   if (last < 2) return [];
-  const tz = book.getSpreadsheetTimeZone();
-  const note = notes ? sh.getRange(2, 1, last - 1, 1).getNotes() : [];
+  const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
   const out = [];
   sh.getRange(2, 1, last - 1, COLS).getValues().forEach(function (r, i) {
     const date = dateOut_(r[0], tz);
     if (!date) return;
     out.push({
       row: i + 2, date: date, winner: text_(r[1]).toLowerCase(), condition: text_(r[2]).toLowerCase(),
-      map: text_(r[3]).toLowerCase(), win: side_(r, 4), lose: side_(r, 24), site: notes && note[i][0] === NOTE
+      map: text_(r[3]).toLowerCase(), win: side_(r, 4), lose: side_(r, 24)
     });
   });
   return out;
-}
-
-/**
- * Yhdistää taulukot niin, ettei sama ottelu näy kahdesti. Jaetun taulukon rivi on aina se, joka näytetään.
- * Sivustolta lisätty ottelu jätetään pois vain, jos jaetussa taulukossa on täysin sama ottelu.
- * Muu oma rivi (vanha kopio) jätetään pois, jos samalta päivältä löytyy ottelu, jossa on vähintään puolet samoista pelaajista.
- */
-function merge_(shared, own) {
-  const free = shared.slice(), keep = [];
-  const pairs = function (m) { return m.win.map(function (s) { return 'w' + s[0] + '|' + s[1]; }).concat(m.lose.map(function (s) { return 'l' + s[0] + '|' + s[1]; })).map(function (x) { return x.toLowerCase(); }).sort(); };
-  const people = function (m) { return m.win.concat(m.lose).map(function (s) { return s[0].toLowerCase(); }); };
-  const common = function (a, b) { const left = b.slice(); return a.filter(function (x) { const i = left.indexOf(x); if (i < 0) return false; left.splice(i, 1); return true; }).length; };
-  const full = function (m) { return [m.date, m.winner, m.condition].concat(pairs(m)).join(';'); };
-  own.filter(function (m) { return m.site; }).forEach(function (m) {
-    const i = free.findIndex(function (x) { return full(x) === full(m); });
-    if (i < 0) keep.push(m); else free.splice(i, 1);
-  });
-  own.filter(function (m) { return !m.site; }).forEach(function (m) {
-    let best = -1, top = 0;
-    free.forEach(function (x, i) {
-      if (x.date !== m.date) return;
-      const same = common(people(m), people(x));
-      if (same * 2 < Math.max(people(m).length, people(x).length)) return;
-      const score = same * 10 + common(pairs(m), pairs(x)) * 10 + (x.condition === m.condition ? 5 : 0) + (x.winner === m.winner ? 5 : 0);
-      if (score > top) { top = score; best = i; }
-    });
-    if (best < 0) keep.push(m); else free.splice(best, 1);
-  });
-  return shared.concat(keep.map(function (m) { m.row += 100000; return m; })).map(function (m) { delete m.site; return m; });
 }
 
 function side_(r, start) {
