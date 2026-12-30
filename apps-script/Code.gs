@@ -8,13 +8,14 @@
  * Jos ominaisuutta ei ole, otteluita voi lisätä ilman salasanaa.
  *
  * Skripti lukee GameLog-välilehteä, lisää rivejä sen loppuun ja muuttaa yhden ottelun rivin kerrallaan,
- * kun ottelua muokataan sivustolta. Se ei poista rivejä. Vanhan sisällön voi palauttaa versiohistoriasta.
+ * kun ottelua muokataan sivustolta. Sivustolta poistettu ottelu siirretään Poistetut-välilehdelle.
  *
  * Viikkohaku: kirjoita LAHDE_LINKKI-riville toisen taulukon osoite ja suorita kerran otaViikkohakuKayttoon.
  * Uudet ottelut kopioidaan siitä tähän taulukkoon joka keskiviikkoaamu. Toista taulukkoa vain luetaan.
  */
 const LAHDE_LINKKI = '';     // älä tallenna osoitetta julkiseen repoon
 const SHEET = 'GameLog';
+const TRASH = 'Poistetut';
 const COLS = 44;             // A..AR
 const MAX_PER_HOUR = 40;     // jarru roskalisäyksille
 const MAX_WRONG = 100;       // vääriä salasanoja tunnissa
@@ -22,7 +23,7 @@ const MAX_IMPORT = 20;       // enintään näin monta uutta ottelua yhdessä ha
 
 function doGet() {
   try {
-    return json_({ ok: true, locked: !!password_(), edit: true, matches: read_() });
+    return json_({ ok: true, locked: !!password_(), edit: true, remove: true, matches: read_() });
   } catch (e) {
     return json_({ ok: false, error: String(e.message || e) });
   }
@@ -34,7 +35,8 @@ function doPost(e) {
     if (!e || !e.postData || e.postData.contents.length > 10000) throw new Error('Virheellinen pyyntö');
     const m = JSON.parse(e.postData.contents);
     if (!passwordOk_(m.password)) return json_({ ok: false, code: 'password', locked: true, error: 'Väärä salasana' });
-    const row = toRow_(m);
+    if (m.remove && !m.before) throw new Error('Virheellinen pyyntö');
+    const row = m.remove ? null : toRow_(m);
     lock.waitLock(20000);
 
     const cache = CacheService.getScriptCache();
@@ -47,15 +49,19 @@ function doPost(e) {
 
     const sh = sheet_();
     const at = m.before ? findRow_(m.before) : sh.getLastRow() + 1;
-    if (at > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 20);
-    sh.getRange(at, 1, 1, COLS).setValues([row]);
-    const first = sh.getRange(at, 1).setNumberFormat('d.m.yyyy');
-    if (m.before) {
-      const today = Utilities.formatDate(new Date(), SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'd.M.yyyy');
-      const old = String(first.getNote() || '').split('\n').filter(function (x) { return x && x.indexOf('Muokattu sivustolta') !== 0; });
-      first.setNote(old.concat('Muokattu sivustolta ' + today).join('\n'));
+    const today = Utilities.formatDate(new Date(), SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'd.M.yyyy');
+    if (m.remove) {
+      trash_(sh, at, today);
     } else {
-      first.setNote('Lisätty sivustolta');
+      if (at > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 20);
+      sh.getRange(at, 1, 1, COLS).setValues([row]);
+      const first = sh.getRange(at, 1).setNumberFormat('d.m.yyyy');
+      if (m.before) {
+        const old = String(first.getNote() || '').split('\n').filter(function (x) { return x && x.indexOf('Muokattu sivustolta') !== 0; });
+        first.setNote(old.concat('Muokattu sivustolta ' + today).join('\n'));
+      } else {
+        first.setNote('Lisätty sivustolta');
+      }
     }
     SpreadsheetApp.flush();
 
@@ -67,6 +73,23 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Kopioi rivin Poistetut-välilehdelle ja poistaa sen vasta sitten otteluista. */
+function trash_(sh, at, today) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let bin = ss.getSheetByName(TRASH);
+  if (!bin) {
+    bin = ss.insertSheet(TRASH, ss.getSheets().length);
+    sh.getRange(1, 1, 1, COLS).copyTo(bin.getRange(1, 1, 1, COLS));
+  }
+  const to = bin.getLastRow() + 1;
+  if (to > bin.getMaxRows()) bin.insertRowsAfter(bin.getMaxRows(), 20);
+  sh.getRange(at, 1, 1, COLS).copyTo(bin.getRange(to, 1, 1, COLS));
+  const first = bin.getRange(to, 1);
+  first.setNote([first.getNote(), 'Poistettu sivustolta ' + today].filter(String).join('\n'));
+  SpreadsheetApp.flush();
+  sh.deleteRow(at);
 }
 
 /** Suorita tämä kerran editorista. Tekee ensimmäisen haun heti ja ajastaa seuraavat. */
@@ -122,6 +145,8 @@ function import_() {
     });
     const seen = String(props.getProperty('HAETUT') || '').split(',').filter(String);
     const own = read_();
+    const bin = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TRASH);
+    const gone = bin ? readSheet_(bin, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone()) : [];
     // Ensin täsmälleen samat, sitten melkein samat. Yksi oma ottelu vastaa enintään yhtä toisen taulukon ottelua.
     [same_, similar_].forEach(function (test) {
       src.forEach(function (m) {
@@ -130,6 +155,9 @@ function import_() {
         if (i >= 0) { own.splice(i, 1); m.found = true; }
       });
     });
+
+    // Sivustolta poistettu ottelu ei palaa haussa.
+    src.forEach(function (m) { if (!m.found && gone.some(function (o) { return same_(m, o); })) m.found = true; });
 
     const fresh = src.filter(function (m) { return !m.found && seen.indexOf(m.key) < 0; });
     if (fresh.length > MAX_IMPORT) throw new Error('Uusia rivejä olisi ' + fresh.length + '. Tarkista toinen taulukko, mitään ei lisätty.');

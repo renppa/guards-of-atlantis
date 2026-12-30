@@ -277,7 +277,7 @@ const uuid = () => crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + 
 const blank = () => ({ id: uuid(), date: today(), map: "pieni", winner: "", condition: "", blue: [0, 1, 2].map(() => ["", "", "", ""]), red: [0, 1, 2].map(() => ["", "", "", ""]) });
 let form = store.get("form", null) || blank(), formMsg = "", sending = false;
 // Muokattava ottelu: before on rivi sellaisena kuin se taulukossa oli. Uuden ottelun luonnos odottaa sillä välin draft-muuttujassa.
-let edit = null, draft = null, canEdit = store.get("canEdit", false);
+let edit = null, draft = null, canEdit = store.get("canEdit", false), canRemove = store.get("canRemove", false), asking = false;
 const saveForm = () => { if (!edit) store.set("form", form); };
 function startEdit(id) {
   if (edit && edit.row === id) return true;
@@ -285,7 +285,7 @@ function startEdit(id) {
   if (!before || !m) return false;
   if (!edit) draft = form;
   const rows = t => t.map(s => [s.player, s.hero, s.k ?? "", s.d ?? ""]), red = m.winner === "red";
-  edit = { row: id, before }; formMsg = "";
+  edit = { row: id, before }; formMsg = ""; asking = false;
   form = { id: uuid(), date: m.date, map: m.map, winner: m.winner, condition: m.condition, blue: rows(red ? m.lose : m.win), red: rows(red ? m.win : m.lose) };
   return true;
 }
@@ -303,7 +303,8 @@ function addPage() {
   <fieldset class="seg"><legend>Voittotapa</legend>${radio("condition", Object.keys(COND).map(k => [k, COND[k], COND_LONG[k]]))}</fieldset>
   ${API && locked ? `<label class="pw">Salasana<input type="password" name="pw" value="${esc(pw)}" maxlength="100" autocomplete="current-password"><small class="muted">Sama kaikille. Laite muistaa sen tallennuksen jälkeen.</small></label>` : ""}
   <div id="fmsg" aria-live="polite">${formMsg}</div>
-  <div class="acts">${API ? `<button class="btn" ${sending ? "disabled" : ""}>${sending ? "Tallennetaan…" : edit ? "Tallenna muutokset" : "Tallenna ottelu"}</button>` : ""}${edit ? `<a class="btn sec" href="#/ottelut">Peruuta</a>` : `<button type="button" class="btn ${API ? "sec" : ""}" data-copy>Kopioi taulukkorivinä</button><button type="button" class="btn sec" data-clear>Tyhjennä lomake</button>`}</div></form>`;
+  <div class="acts">${API ? `<button class="btn" ${sending ? "disabled" : ""}>${sending ? "Tallennetaan…" : edit ? "Tallenna muutokset" : "Tallenna ottelu"}</button>` : ""}${edit ? `<a class="btn sec" href="#/ottelut">Peruuta</a>` : `<button type="button" class="btn ${API ? "sec" : ""}" data-copy>Kopioi taulukkorivinä</button><button type="button" class="btn sec" data-clear>Tyhjennä lomake</button>`}</div>
+  ${edit && canRemove ? `<div class="rm">${asking ? `<p><b>Poistetaanko ottelu ${day(edit.before.date)}?</b> Se poistuu sivustolta ja tilastoista kaikilta. Rivi jää talteen taulukon Poistetut-välilehdelle.</p><div class="acts"><button type="button" class="btn danger" data-rmyes ${sending ? "disabled" : ""}>${sending ? "Poistetaan…" : "Kyllä, poista"}</button><button type="button" class="btn sec" data-rmno ${sending ? "disabled" : ""}>Älä poista</button></div>` : `<button type="button" class="btn sec rmb" data-rm>Poista ottelu</button>`}</div>` : ""}</form>`;
 }
 const known = (n, list) => list.find(x => key(x) === key(n));
 function hint() {
@@ -336,8 +337,8 @@ function buildMatch() {
   return { id: form.id, date: form.date, map: known(form.map, M) || key(form.map), winner: form.winner, condition: form.condition, win: form.winner === "blue" ? blue : red, lose: form.winner === "blue" ? red : blue };
 }
 function showMsg(html, ok) { formMsg = html ? `<div class="msg ${ok ? "ok" : ""}">${html}</div>` : ""; const el = $("#fmsg"); if (el) el.innerHTML = formMsg; }
-async function submit() {
-  if (sending) return; const m = buildMatch(); if (!m) return;
+async function submit(remove) {
+  if (sending) return; const m = remove ? { id: form.id + "-poisto", remove: true, date: edit.before.date } : buildMatch(); if (!m) return;
   if (locked && !clean(pw)) { showMsg("Kirjoita salasana."); $("[name=pw]").focus(); return; }
   sending = true; showMsg(""); render(false);
   try {
@@ -348,10 +349,10 @@ async function submit() {
     if (locked) store.set("pw", pw);
     const was = edit; if (edit) stopEdit(); else { form = blank(); store.set("form", null); }
     use(j.matches); store.set("cache", j.matches); sending = false; showMsg("");
-    location.hash = "#/ottelut"; notice(was ? `Ottelun ${day(m.date)} muutokset tallennettu.` : `Ottelu ${day(m.date)} tallennettu.`, 6000);
+    location.hash = "#/ottelut"; notice(remove ? `Ottelu ${day(m.date)} poistettu.` : was ? `Ottelun ${day(m.date)} muutokset tallennettu.` : `Ottelu ${day(m.date)} tallennettu.`, 6000);
   } catch (e) {
     sending = false; render(false);
-    showMsg(e.server ? `Tallennus ei onnistunut: ${esc(e.message)}` : "Yhteys taulukkoon katkesi. Tiedot ovat tallessa tässä lomakkeessa. Yritä uudelleen, sama tallennus ei mene perille kahdesti.");
+    showMsg(e.server ? `${remove ? "Poisto" : "Tallennus"} ei onnistunut: ${esc(e.message)}` : "Yhteys taulukkoon katkesi. Tiedot ovat tallessa tässä lomakkeessa. Yritä uudelleen, sama tallennus ei mene perille kahdesti.");
   }
 }
 function setLocked(v) { const changed = locked !== !!v; locked = !!v; store.set("locked", locked); return changed; }
@@ -399,6 +400,8 @@ document.addEventListener("click", e => {
   else if (d.del) { const [c, i] = d.del.split("."); form[c].splice(+i, 1); saveForm(); render(false); }
   else if ("clear" in d) { form = blank(); store.set("form", null); showMsg(""); render(false); }
   else if ("copy" in d) copyRow();
+  else if ("rm" in d || "rmno" in d) { asking = "rm" in d; const y = scrollY; showMsg(""); render(false); scrollTo(0, y); const f = $(asking ? "[data-rmno]" : "[data-rm]"); f.focus({ preventScroll: true }); f.scrollIntoView({ block: "nearest" }); }
+  else if ("rmyes" in d) submit(true);
   else if ("artadd" in d) pickArt();
   else if ("artclear" in d) HEROART.clear().then(() => { keepScroll(); notice("Herokuvat poistettu tältä laitteelta.", 4000); });
 });
@@ -466,7 +469,7 @@ function use(raw) {
   try {
     if (API) {
       const cached = store.get("cache", null); if (cached) { use(cached); render(false); }
-      try { const j = await (await fetch(API)).json(); if (!j.ok) throw new Error(j.error); store.set("cache", j.matches); use(j.matches); canEdit = !!j.edit; store.set("canEdit", canEdit); const ch = setLocked(j.locked);
+      try { const j = await (await fetch(API)).json(); if (!j.ok) throw new Error(j.error); store.set("cache", j.matches); use(j.matches); canEdit = !!j.edit; store.set("canEdit", canEdit); canRemove = !!j.remove; store.set("canRemove", canRemove); const ch = setLocked(j.locked);
         const stale = edit && JSON.stringify(rawRows.find(x => x.row === edit.row)) !== JSON.stringify(edit.before);
         if (stale) { stopEdit(); notice("Ottelu oli muuttunut taulukossa. Näytetään uusimmat tiedot.", 6000); }
         if (cached && !ch && !stale && (edit || ["lisaa", "drafter"].includes(route()[0]))) return; }
