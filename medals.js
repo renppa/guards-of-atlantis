@@ -1,8 +1,14 @@
 /* Mitalit: ratingista pisteiksi, pisteistä mitaliksi ja tähdiksi. Mitalien kuvat ovat kansiossa mitalit/. */
 (function (root) {
   const NAMES = ["Herald", "Guardian", "Crusader", "Archon", "Legend", "Ancient", "Divine"];
-  const FACTOR = 12, START = 2000, STAR = 140, MEDAL = STAR * 6, MIN_GAMES = 1;
-  const points = elo => Math.max(0, START + (Math.round(elo) - 1000) * FACTOR);
+  // Rating, josta kukin mitali alkaa. Viimeinen luku on raja, jossa ylin mitali olisi täynnä. Keskellä välit ovat pienemmät, jotta pelaajat jakautuvat eri mitaleille.
+  const FROM = [700, 880, 950, 985, 1015, 1060, 1150, 1275];
+  const STAR = 140, MEDAL = STAR * 6, MIN_GAMES = 1;
+  function points(elo) {
+    const e = Math.round(elo); let i = 0;
+    while (i < 6 && e >= FROM[i + 1]) i++;
+    return Math.max(0, Math.round(MEDAL * (i + (e - FROM[i]) / (FROM[i + 1] - FROM[i]))));
+  }
   function rank(elo) {
     const p = points(elo), tier = Math.min(6, Math.floor(p / MEDAL)), stars = Math.min(5, Math.floor((p - tier * MEDAL) / STAR));
     const top = tier === 6 && stars === 5, nextP = tier * MEDAL + (stars + 1) * STAR;

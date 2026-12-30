@@ -24,7 +24,7 @@ Sivustolta voi vain lisätä otteluita. Korjaa tai poista rivejä suoraan Sheeti
 
 ## Mitalit
 
-Mitali lasketaan kaikkien ottelujen ratingista: pisteet = 2000 + (rating − 1000) × 12. Tähden saa 140 ja uuden mitalin 840 pisteen välein. Mitali nousee ja laskee ottelujen myötä, ja ensimmäisen saa heti ensimmäisestä ottelusta. Asteikko on tiedoston `medals.js` alussa.
+Mitali lasketaan kaikkien ottelujen ratingista: mitalit alkavat ratingeista 700 (Herald, myös tätä pienemmät), 880 (Guardian), 950 (Crusader), 985 (Archon), 1015 (Legend), 1060 (Ancient) ja 1150 (Divine). Jokainen mitali on 840 pistettä ja jokainen tähti 140 pistettä. Mitali nousee ja laskee ottelujen myötä, ja ensimmäisen saa heti ensimmäisestä ottelusta. Asteikko on tiedoston `medals.js` alussa.
 
 ## Tiedostot
 
