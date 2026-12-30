@@ -6,7 +6,7 @@ Ottelut, tilastot ja random drafter. Sivusto toimii GitHub Pagesissa ja lukee ot
 
 ## Otteluiden korjaaminen
 
-Sivustolta voi vain lisätä otteluita. Korjaa tai poista rivejä suoraan Sheetin `GameLog`-välilehdellä. Sivustolta lisätyn rivin päivämäärässä on muistiinpano "Lisätty sivustolta". Sheetin versiohistoriasta voi palauttaa aiemman tilanteen. Lisäyksiä hyväksytään enintään 40 tunnissa.
+Ottelut-sivulla jokaisessa ottelussa on Muokkaa-linkki. Muutos tarvitsee saman salasanan kuin lisäys ja korvaa ottelun rivin Google Sheetissä. Jos rivi on ehtinyt muuttua, mitään ei tallenneta. Ottelun voi poistaa vain suoraan Sheetin `GameLog`-välilehdellä. Lisätyn ja muokatun rivin päivämäärässä on muistiinpano, ja Sheetin versiohistoriasta voi palauttaa aiemman tilanteen. Tallennuksia hyväksytään enintään 40 tunnissa.
 
 ## Drafterit
 

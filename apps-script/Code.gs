@@ -7,8 +7,8 @@
  * Yhteinen salasana: Projektin asetukset > Skriptin ominaisuudet > lisää ominaisuus SALASANA.
  * Jos ominaisuutta ei ole, otteluita voi lisätä ilman salasanaa.
  *
- * Skripti osaa vain lukea GameLog-välilehden ja lisätä uusia rivejä sen loppuun.
- * Se ei muuta eikä poista olemassa olevia rivejä.
+ * Skripti lukee GameLog-välilehteä, lisää rivejä sen loppuun ja muuttaa yhden ottelun rivin kerrallaan,
+ * kun ottelua muokataan sivustolta. Se ei poista rivejä. Vanhan sisällön voi palauttaa versiohistoriasta.
  */
 const SHEET = 'GameLog';
 const COLS = 44;             // A..AR
@@ -17,7 +17,7 @@ const MAX_WRONG = 100;       // vääriä salasanoja tunnissa
 
 function doGet() {
   try {
-    return json_({ ok: true, locked: !!password_(), matches: read_() });
+    return json_({ ok: true, locked: !!password_(), edit: true, matches: read_() });
   } catch (e) {
     return json_({ ok: false, error: String(e.message || e) });
   }
@@ -38,13 +38,20 @@ function doPost(e) {
 
     const hour = 'h_' + Math.floor(Date.now() / 3600000);
     const used = Number(cache.get(hour) || 0);
-    if (used >= MAX_PER_HOUR) throw new Error('Liian monta lisäystä tunnin sisällä, yritä myöhemmin uudelleen');
+    if (used >= MAX_PER_HOUR) throw new Error('Liian monta tallennusta tunnin sisällä, yritä myöhemmin uudelleen');
 
     const sh = sheet_();
-    const at = sh.getLastRow() + 1;
+    const at = m.before ? findRow_(m.before) : sh.getLastRow() + 1;
     if (at > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 20);
     sh.getRange(at, 1, 1, COLS).setValues([row]);
-    sh.getRange(at, 1).setNumberFormat('d.m.yyyy').setNote('Lisätty sivustolta');
+    const first = sh.getRange(at, 1).setNumberFormat('d.m.yyyy');
+    if (m.before) {
+      const today = Utilities.formatDate(new Date(), SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'd.M.yyyy');
+      const old = String(first.getNote() || '').split('\n').filter(function (x) { return x && x.indexOf('Muokattu sivustolta') !== 0; });
+      first.setNote(old.concat('Muokattu sivustolta ' + today).join('\n'));
+    } else {
+      first.setNote('Lisätty sivustolta');
+    }
     SpreadsheetApp.flush();
 
     cache.put(id, '1', 21600);
@@ -56,6 +63,17 @@ function doPost(e) {
     lock.releaseLock();
   }
 }
+
+/** Etsii muokattavan rivin. Rivin pitää olla täsmälleen sellainen kuin muokkaaja sen näki, muuten mitään ei muuteta. */
+function findRow_(before) {
+  const same = read_().filter(function (x) { return sign_(x) === sign_(before); });
+  const exact = same.filter(function (x) { return x.row === Number(before.row); });
+  if (exact.length) return exact[0].row;
+  if (same.length === 1) return same[0].row;   // rivi on siirtynyt esimerkiksi lajittelun takia
+  throw new Error('Ottelua on muutettu taulukossa sen jälkeen, kun avasit sen. Päivitä sivu ja tee muutos uudelleen.');
+}
+
+function sign_(m) { return JSON.stringify([m.date, m.winner, m.condition, m.map, m.win, m.lose]); }
 
 function password_() {
   return String(PropertiesService.getScriptProperties().getProperty('SALASANA') || '').trim();

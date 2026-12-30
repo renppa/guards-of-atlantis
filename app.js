@@ -15,7 +15,7 @@ const store = {
 };
 
 document.body.insertAdjacentHTML("afterbegin", MEDALS.defs());
-let matches = [], all = null;
+let matches = [], rawRows = [], all = null;
 const filter = { year: "", map: "", size: "" };
 const ui = { min: 3, sort: {}, mq: "", mshow: 20 };
 
@@ -97,12 +97,12 @@ function eloChart(h) {
 }
 
 /* ---------- ottelut ---------- */
-function matchCard(m) {
+function matchCard(m, editable) {
   const lose = m.winner === "red" ? "blue" : "red";
   const kd = s => s.k === null && s.d === null ? "" : `<span class="kd" data-tip="${s.k ?? 0} tappoa, ${s.d ?? 0} kuolemaa">${s.k ?? 0} / ${s.d ?? 0}</span>`;
   const team = (t, c, label) => `<div class="team ${c}"><h3><span>${label}</span></h3>${t.map(s => `<div class="slot">${s.player ? medal(s.player) : ""}<span>${s.player ? pl(s.player) : "–"}<small>${s.hero ? hl(s.hero) : "hero puuttuu"}</small></span>${kd(s)}</div>`).join("")}</div>`;
   return `<article class="card match"><div class="meta"><h3>${day(m.date)}</h3><span>${cap(m.map)}, ${m.win.length}–${m.lose.length}</span><span class="muted">${m.winner ? `Voitto: ${COND[m.condition] || "ei kirjattu"}` : "Tulosta ei kirjattu, ei mukana tilastoissa"}</span></div>
-  <div class="vs">${team(m.win, m.winner || "", m.winner ? `${COLOR[m.winner]} voitti` : "Joukkue 1")}${team(m.lose, m.winner ? lose : "", m.winner ? COLOR[lose] : "Joukkue 2")}</div></article>`;
+  <div class="vs">${team(m.win, m.winner || "", m.winner ? `${COLOR[m.winner]} voitti` : "Joukkue 1")}${team(m.lose, m.winner ? lose : "", m.winner ? COLOR[lose] : "Joukkue 2")}</div>${editable && canEdit ? `<a class="edlink" href="#/muokkaa/${m.id}" aria-label="Muokkaa ottelua ${day(m.date)}">Muokkaa</a>` : ""}</article>`;
 }
 
 /* ---------- rajaukset ---------- */
@@ -183,7 +183,7 @@ function matchPage() {
 }
 function matchList() {
   const q = key(ui.mq), rows = filtered().filter(m => !q || [...m.win, ...m.lose].some(s => key(s.player).includes(q) || key(s.hero).includes(q))).reverse();
-  return `<p class="muted">${rows.length} ottelua</p>` + rows.slice(0, ui.mshow).map(matchCard).join("") + (rows.length > ui.mshow ? `<button class="btn sec" data-more>Näytä lisää</button>` : "");
+  return `<p class="muted">${rows.length} ottelua</p>` + rows.slice(0, ui.mshow).map(m => matchCard(m, true)).join("") + (rows.length > ui.mshow ? `<button class="btn sec" data-more>Näytä lisää</button>` : "");
 }
 
 /* ---------- drafter ---------- */
@@ -276,20 +276,34 @@ function draw() {
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + rnd(1e9);
 const blank = () => ({ id: uuid(), date: today(), map: "pieni", winner: "", condition: "", blue: [0, 1, 2].map(() => ["", "", "", ""]), red: [0, 1, 2].map(() => ["", "", "", ""]) });
 let form = store.get("form", null) || blank(), formMsg = "", sending = false;
+// Muokattava ottelu: before on rivi sellaisena kuin se taulukossa oli. Uuden ottelun luonnos odottaa sillä välin draft-muuttujassa.
+let edit = null, draft = null, canEdit = store.get("canEdit", false);
+const saveForm = () => { if (!edit) store.set("form", form); };
+function startEdit(id) {
+  if (edit && edit.row === id) return true;
+  const before = rawRows.find(x => x.row === id), m = matches.find(x => x.id === id);
+  if (!before || !m) return false;
+  if (!edit) draft = form;
+  const rows = t => t.map(s => [s.player, s.hero, s.k ?? "", s.d ?? ""]), red = m.winner === "red";
+  edit = { row: id, before }; formMsg = "";
+  form = { id: uuid(), date: m.date, map: m.map, winner: m.winner, condition: m.condition, blue: rows(red ? m.lose : m.win), red: rows(red ? m.win : m.lose) };
+  return true;
+}
+function stopEdit() { if (edit) { form = draft; edit = draft = null; } }
 let locked = store.get("locked", false), pw = store.get("pw", "");
 function addPage() {
   const radio = (n, opts) => opts.map(([v, t, sub, c]) => `<label class="${c || ""}"><input type="radio" name="${n}" value="${v}" ${form[n] === v ? "checked" : ""}><span>${t}${sub ? `<small>${sub}</small>` : ""}</span></label>`).join("");
   const team = c => `<fieldset class="team ${c}"><legend class="sr"><h3>${COLOR[c]}</h3></legend><div class="edit hd" aria-hidden="true"><span>Pelaaja</span><span>Hero</span><span>Tapot</span><span>Kuol.</span></div>
   ${form[c].map((r, i) => `<div class="edit">${[["Pelaaja", "players"], ["Hero", "heroes"]].map(([t, l], j) => `<input data-f="${c}.${i}.${j}" list="dl-${l}" value="${esc(r[j])}" aria-label="${COLOR[c]} ${i + 1}: ${t}" maxlength="30" autocomplete="off">`).join("")}${["tapot", "kuolemat"].map((t, j) => `<input data-f="${c}.${i}.${j + 2}" type="number" inputmode="numeric" min="0" max="30" value="${esc(r[j + 2])}" aria-label="${COLOR[c]} ${i + 1}: ${t}">`).join("")}${form[c].length > 1 ? `<button type="button" class="x" data-del="${c}.${i}" aria-label="Poista pelaaja ${i + 1}">×</button>` : ""}</div>`).join("")}
   ${form[c].length < 5 ? `<button type="button" class="btn sec" data-addp="${c}">Lisää pelaaja</button>` : ""}</fieldset>`;
-  return top("Lisää ottelu") + (API ? "" : `<div class="msg ok">Tallennus ei ole vielä käytössä, koska Google Sheetiä ei ole kytketty sivustoon. Voit täyttää lomakkeen ja kopioida ottelun taulukkoon liitettävänä rivinä.</div>`) + `<form id="mform" class="card stack" novalidate>
+  return (edit ? `<p><a href="#/ottelut">Kaikki ottelut</a></p>` : "") + top(edit ? "Muokkaa ottelua" : "Lisää ottelu") + (edit ? `<p class="muted">Muutos korvaa ottelun tiedot Google Sheetissä. Tilastot ja MMR lasketaan sen jälkeen uudelleen.</p>` : "") + (API ? "" : `<div class="msg ok">Tallennus ei ole vielä käytössä, koska Google Sheetiä ei ole kytketty sivustoon. Voit täyttää lomakkeen ja kopioida ottelun taulukkoon liitettävänä rivinä.</div>`) + `<form id="mform" class="card stack" novalidate>
   <div class="f3"><label>Päivä<input type="date" name="date" value="${form.date}" max="${today()}"></label><label>Kartta<input name="map" list="dl-maps" value="${esc(form.map)}" maxlength="30" autocomplete="off"></label></div>
   <div class="vs">${team("blue")}${team("red")}</div><div id="fhint" class="muted small" style="margin:12px 0 20px">${hint()}</div>
   <fieldset class="seg"><legend>Voittaja</legend>${radio("winner", [["blue", "Sininen", "", "cb"], ["red", "Punainen", "", "cr"]])}</fieldset>
   <fieldset class="seg"><legend>Voittotapa</legend>${radio("condition", Object.keys(COND).map(k => [k, COND[k], COND_LONG[k]]))}</fieldset>
   ${API && locked ? `<label class="pw">Salasana<input type="password" name="pw" value="${esc(pw)}" maxlength="100" autocomplete="current-password"><small class="muted">Sama kaikille. Laite muistaa sen tallennuksen jälkeen.</small></label>` : ""}
   <div id="fmsg" aria-live="polite">${formMsg}</div>
-  <div class="acts">${API ? `<button class="btn" ${sending ? "disabled" : ""}>${sending ? "Tallennetaan…" : "Tallenna ottelu"}</button>` : ""}<button type="button" class="btn ${API ? "sec" : ""}" data-copy>Kopioi taulukkorivinä</button><button type="button" class="btn sec" data-clear>Tyhjennä lomake</button></div></form>`;
+  <div class="acts">${API ? `<button class="btn" ${sending ? "disabled" : ""}>${sending ? "Tallennetaan…" : edit ? "Tallenna muutokset" : "Tallenna ottelu"}</button>` : ""}${edit ? `<a class="btn sec" href="#/ottelut">Peruuta</a>` : `<button type="button" class="btn ${API ? "sec" : ""}" data-copy>Kopioi taulukkorivinä</button><button type="button" class="btn sec" data-clear>Tyhjennä lomake</button>`}</div></form>`;
 }
 const known = (n, list) => list.find(x => key(x) === key(n));
 function hint() {
@@ -328,15 +342,16 @@ async function submit() {
   sending = true; showMsg(""); render(false);
   try {
     // text/plain pitää pyynnön yksinkertaisena, jolloin Apps Script hyväksyy sen ilman CORS-esikyselyä
-    const j = await (await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...m, password: pw }) })).json();
+    const j = await (await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...m, password: pw, ...(edit ? { before: edit.before } : {}) }) })).json();
     if (j.code === "password") { setLocked(true); store.set("pw", ""); }
     if (!j.ok) throw Object.assign(new Error(j.error || "Tuntematon virhe"), { server: 1 });
     if (locked) store.set("pw", pw);
-    use(j.matches); store.set("cache", j.matches); form = blank(); store.set("form", null); sending = false; showMsg("");
-    location.hash = "#/ottelut"; notice(`Ottelu ${day(m.date)} tallennettu.`, 6000);
+    const was = edit; if (edit) stopEdit(); else { form = blank(); store.set("form", null); }
+    use(j.matches); store.set("cache", j.matches); sending = false; showMsg("");
+    location.hash = "#/ottelut"; notice(was ? `Ottelun ${day(m.date)} muutokset tallennettu.` : `Ottelu ${day(m.date)} tallennettu.`, 6000);
   } catch (e) {
     sending = false; render(false);
-    showMsg(e.server ? `Tallennus ei onnistunut: ${esc(e.message)}` : "Yhteys taulukkoon katkesi. Tiedot ovat tallessa tässä lomakkeessa. Yritä uudelleen, sama ottelu ei tallennu kahdesti.");
+    showMsg(e.server ? `Tallennus ei onnistunut: ${esc(e.message)}` : "Yhteys taulukkoon katkesi. Tiedot ovat tallessa tässä lomakkeessa. Yritä uudelleen, sama tallennus ei mene perille kahdesti.");
   }
 }
 function setLocked(v) { const changed = locked !== !!v; locked = !!v; store.set("locked", locked); return changed; }
@@ -351,10 +366,11 @@ async function copyRow() {
 /* ---------- reititys ja tapahtumat ---------- */
 const route = () => location.hash.replace(/^#\/?/, "").split("/").map(x => { try { return decodeURIComponent(x); } catch { return x; } });
 function render(focus = true) {
-  const [p, arg] = route();
+  const [p, arg] = route(), editing = p === "muokkaa" && startEdit(+arg);
+  if (p !== "muokkaa") stopEdit();
   app.innerHTML = p === "pelaajat" ? (arg ? detail("players", arg) : listPage("players")) : p === "herot" ? (arg ? detail("heroes", arg) : listPage("heroes"))
-    : p === "ottelut" ? matchPage() : p === "drafter" ? drafter() : p === "lisaa" ? addPage() : home();
-  $$("nav a").forEach(a => a.getAttribute("href") === "#/" + (p || "") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    : p === "ottelut" ? matchPage() : p === "drafter" ? drafter() : p === "lisaa" || editing ? addPage() : p === "muokkaa" ? `<p><a href="#/ottelut">Kaikki ottelut</a></p><h1>Ottelua ei löydy</h1><p>Sen rivi on voinut siirtyä taulukossa. Avaa ottelu uudelleen Ottelut-sivulta.</p>` : home();
+  $$("nav a").forEach(a => a.getAttribute("href") === "#/" + (p === "muokkaa" ? "ottelut" : p || "") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("#tip").hidden = true;
   if (focus) { scrollTo(0, 0); app.focus({ preventScroll: true }); }
 }
@@ -379,8 +395,8 @@ document.addEventListener("click", e => {
   else if (d.dall) { dr.off = d.dall === "1" ? [] : heroList().map(key); keepScroll(); }
   else if ("dlast" in d) { const m = all.done[all.done.length - 1]; if (m) dr.off = uniq([...dr.off, ...[...m.win, ...m.lose].map(s => key(s.hero))]); keepScroll(); }
   else if ("tomatch" in d) { const f = blank(); for (const c of ["blue", "red"]) f[c] = dr.teams[c].map(x => [x, "", "", ""]); form = f; store.set("form", form); location.hash = "#/lisaa"; }
-  else if (d.addp) { form[d.addp].push(["", "", "", ""]); store.set("form", form); render(false); $(`[data-f="${d.addp}.${form[d.addp].length - 1}.0"]`).focus(); }
-  else if (d.del) { const [c, i] = d.del.split("."); form[c].splice(+i, 1); store.set("form", form); render(false); }
+  else if (d.addp) { form[d.addp].push(["", "", "", ""]); saveForm(); render(false); $(`[data-f="${d.addp}.${form[d.addp].length - 1}.0"]`).focus(); }
+  else if (d.del) { const [c, i] = d.del.split("."); form[c].splice(+i, 1); saveForm(); render(false); }
   else if ("clear" in d) { form = blank(); store.set("form", null); showMsg(""); render(false); }
   else if ("copy" in d) copyRow();
   else if ("artadd" in d) pickArt();
@@ -389,9 +405,9 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "mq") { ui.mq = t.value; ui.mshow = 20; $("#mlist").innerHTML = matchList(); }
-  else if (t.dataset.f) { const [c, i, j] = t.dataset.f.split("."); form[c][i][j] = t.value; store.set("form", form); $("#fhint").innerHTML = hint(); }
+  else if (t.dataset.f) { const [c, i, j] = t.dataset.f.split("."); form[c][i][j] = t.value; saveForm(); $("#fhint").innerHTML = hint(); }
   else if (t.name === "pw") pw = t.value;
-  else if (t.closest("#mform") && t.name) { form[t.name] = t.value; store.set("form", form); }
+  else if (t.closest("#mform") && t.name) { form[t.name] = t.value; saveForm(); }
 });
 document.addEventListener("change", e => {
   const t = e.target;
@@ -439,7 +455,7 @@ function pickArt() {
 /* ---------- lataus ---------- */
 let nt; function notice(t, ms) { const el = $("#notice"); el.textContent = t; el.hidden = !t; clearTimeout(nt); if (ms) nt = setTimeout(() => el.hidden = true, ms); }
 function use(raw) {
-  matches = normalize(raw); all = compute(matches);
+  rawRows = raw; matches = normalize(raw); all = compute(matches);
   const dl = (id, a) => $(id).innerHTML = a.map(x => `<option value="${esc(x)}">`).join("");
   const cnt = {}; for (const m of matches) for (const s of [...m.win, ...m.lose]) if (s.player) cnt[s.player] = (cnt[s.player] || 0) + 1;
   dl("#dl-players", Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])); dl("#dl-heroes", heroList()); dl("#dl-maps", uniq(matches.map(m => m.map)));
@@ -450,7 +466,10 @@ function use(raw) {
   try {
     if (API) {
       const cached = store.get("cache", null); if (cached) { use(cached); render(false); }
-      try { const j = await (await fetch(API)).json(); if (!j.ok) throw new Error(j.error); store.set("cache", j.matches); use(j.matches); const ch = setLocked(j.locked); if (cached && !ch && ["lisaa", "drafter"].includes(route()[0])) return; }
+      try { const j = await (await fetch(API)).json(); if (!j.ok) throw new Error(j.error); store.set("cache", j.matches); use(j.matches); canEdit = !!j.edit; store.set("canEdit", canEdit); const ch = setLocked(j.locked);
+        const stale = edit && JSON.stringify(rawRows.find(x => x.row === edit.row)) !== JSON.stringify(edit.before);
+        if (stale) { stopEdit(); notice("Ottelu oli muuttunut taulukossa. Näytetään uusimmat tiedot.", 6000); }
+        if (cached && !ch && !stale && (edit || ["lisaa", "drafter"].includes(route()[0]))) return; }
       catch (e) { console.error(e); if (!cached) use(await file()); notice("Google Sheetiin ei saatu yhteyttä. Näytetään aiemmin tallennetut ottelut."); }
     } else use(await file());
     render(false);
