@@ -83,7 +83,7 @@ function monthChart(months) {
 }
 function eloChart(h) {
   if (h.length < 2) return `<p class="muted">Käyrä näkyy, kun otteluita on vähintään kaksi.</p>`;
-  const W = 640, H = 220, L = 46, R = 50, T = 14, B = 26, pts = [{ r: 1000, d: 0, date: "" }, ...h];
+  const W = innerWidth <= 560 ? 340 : 640, H = 220, L = 46, R = 50, T = 14, B = 26, pts = [{ r: 1000, d: 0, date: "" }, ...h];
   const lo = Math.floor(Math.min(...pts.map(p => p.r)) / 50) * 50, hi = Math.ceil(Math.max(...pts.map(p => p.r)) / 50) * 50 || lo + 50;
   const x = i => L + i / (pts.length - 1) * (W - L - R), y = v => T + (hi - v) / ((hi - lo) || 1) * (H - T - B);
   const step = hi - lo > 200 ? 100 : 50, grid = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) grid.push(v);

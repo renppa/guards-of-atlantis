@@ -123,3 +123,7 @@ td .pm{margin:-3px 0}
 @media(max-width:1060px){.grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){:is(.t-d1,.t-d3,.t-d4) .wr{grid-template-columns:auto}.t-d1 td.l,.t-d1 td .lnk{white-space:normal}.t-d1 td .pm{max-width:120px}}
 @media(max-width:400px){:is(.t-d1,.t-lead) :is(td,th button){padding-left:2px;padding-right:2px}.t-d1 th button{font-size:12px}}
+
+@media(max-width:400px){.match{padding:14px 12px}.match .vs{gap:10px}.match .slot{gap:6px}.match .slot .kd{font-size:14px}.match .medal{width:28px}.match .slot>span>.lnk{font-size:15px}
+.edit{grid-template-columns:minmax(0,1fr) minmax(0,1.04fr) 38px 38px 26px}.edit input{padding:6px 5px;font-size:16px}.x{width:26px}.edit.hd{font-size:12px}#mform{padding:16px 12px}.edit input::-webkit-calendar-picker-indicator{display:none!important}}
+@media(max-width:340px){.edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px 32px 20px;gap:3px}.x{width:20px}.edit input{padding:6px 3px}nav a{padding:10px 4px;font-size:13px}.card{padding:14px 10px}.scroll{margin:0 -10px;padding:0 10px}.t-players :is(td,th button){padding-left:3px;padding-right:3px}:is(.t-d1,.t-d2,.t-d3,.t-d4,.t-lead) :is(td,th button){font-size:12px;padding-left:1px;padding-right:1px}.match .medal{width:24px}.match .slot>span>.lnk{font-size:14px}.match .slot small,.match .slot .kd{font-size:12px}}
